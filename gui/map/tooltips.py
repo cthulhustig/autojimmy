@@ -310,7 +310,7 @@ def createHexToolTip(
                     description=html.escape(traveller.tradeCodeDescription(tradeCode)))
             toolTip += '</ul>'
 
-        sophonts = world.sophonts()
+        sophonts = world.sophontPopulations()
         if sophonts:
             toolTip += '<li>Sophonts:</li>'
             toolTip += f'<ul style="{gui.TooltipIndentListStyle}">'

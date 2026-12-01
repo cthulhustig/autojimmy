@@ -15,12 +15,13 @@ class FlowLayout(QtWidgets.QLayout):
         self._itemList: typing.List[QtWidgets.QLayoutItem] = []
 
     def __del__(self) -> None:
-        item = self.takeAt(0)
+        item = self._takeAt(0, invalidate=False)
         while item:
-            item = self.takeAt(0)
+            item = self._takeAt(0, invalidate=False)
 
     def addItem(self, item: QtWidgets.QLayoutItem) -> None:
         self._itemList.append(item)
+        self.invalidate()
 
     def count(self) -> int:
         return len(self._itemList)
@@ -31,9 +32,7 @@ class FlowLayout(QtWidgets.QLayout):
         return None
 
     def takeAt(self, index: int) -> typing.Optional[QtWidgets.QLayoutItem]:
-        if 0 <= index < len(self._itemList):
-            return self._itemList.pop(index)
-        return None
+        return self._takeAt(index, invalidate=True)
 
     def expandingDirections(self) -> QtCore.Qt.Orientation:
         return QtCore.Qt.Orientation(0)
@@ -64,10 +63,23 @@ class FlowLayout(QtWidgets.QLayout):
             margins.left() + margins.right())
         return size
 
+    def _takeAt(
+            self,
+            index: int,
+            invalidate: bool
+            ) -> typing.Optional[QtWidgets.QLayoutItem]:
+        if 0 <= index < len(self._itemList):
+            item = self._itemList.pop(index)
+            if invalidate:
+                self.invalidate()
+            return item
+        return None
+
     def _doLayout(self, rect: QtCore.QRect, testOnly: bool) -> int:
         x = rect.x()
         y = rect.y()
         lineHeight = 0
+        lineItems: typing.List[typing.Tuple[QtWidgets.QLayoutItem, int, QtCore.QSize]] = []
 
         for item in self._itemList:
             spaceX = self.spacing()
@@ -80,15 +92,31 @@ class FlowLayout(QtWidgets.QLayout):
                     QtWidgets.QSizePolicy.ControlType.PushButton, QtWidgets.QSizePolicy.ControlType.PushButton, QtCore.Qt.Orientation.Vertical)
             nextX = x + item.sizeHint().width() + spaceX
             if nextX - spaceX > rect.right() and lineHeight > 0:
+                if not testOnly:
+                    self._setLineGeometry(lineItems, y, lineHeight)
+
                 x = rect.x()
                 y = y + lineHeight + spaceY
                 nextX = x + item.sizeHint().width() + spaceX
                 lineHeight = 0
+                lineItems = []
 
-            if not testOnly:
-                item.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), item.sizeHint()))
-
+            itemSize = item.sizeHint()
+            lineItems.append((item, x, itemSize))
             x = nextX
-            lineHeight = max(lineHeight, item.sizeHint().height())
+            lineHeight = max(lineHeight, itemSize.height())
+
+        if not testOnly:
+            self._setLineGeometry(lineItems, y, lineHeight)
 
         return y + lineHeight - rect.y()
+
+    def _setLineGeometry(
+            self,
+            items: typing.List[typing.Tuple[QtWidgets.QLayoutItem, int, QtCore.QSize]],
+            y: int,
+            lineHeight: int
+            ) -> None:
+        for item, x, size in items:
+            itemY = y + (lineHeight - size.height()) // 2
+            item.setGeometry(QtCore.QRect(QtCore.QPoint(x, itemY), size))

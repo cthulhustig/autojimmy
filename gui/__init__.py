@@ -47,6 +47,8 @@ from .common.singletonapplication import *
 from .common.plotwidgetex import *
 from .common.tooltips import *
 from .common.progressjobdialog import *
+from .common.slideoutpanel import *
+from .common.autocompletecombobox import *
 from .map.constants import *
 from .map.mapscale import *
 from .map.utils import *
@@ -67,10 +69,13 @@ from .map.hextable import *
 from .map.sectortable import *
 from .map.hextablemanagerwidget import *
 from .map.hexdetailswindow import *
+from .universe.elementstringeditwidget import *
+from .universe.enumlisteditwidget import *
 from .universe.importsectordialog import *
 from .universe.createuniversedialog import *
 from .universe.universemanagerdialog import *
 from .universe.universeselectdialog import *
+from .universe.worldmodewidget import *
 from .universe.customuniversewindow import *
 from .trader.tooltips import *
 from .trader.skillspinbox import *

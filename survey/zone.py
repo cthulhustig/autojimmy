@@ -5,7 +5,7 @@ import typing
 # error messages a validate* function fails
 _ValidZoneCodes = common.OrderedSet(['G', 'A', 'R', 'B', 'U', 'F'])
 
-def parseSystemZoneString(
+def parseZoneString(
         zone: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[str]:
@@ -20,7 +20,7 @@ def parseSystemZoneString(
 
     return checkZone
 
-def formatSystemZoneString(
+def formatZoneString(
         zone: typing.Optional[str],
         reporter: typing.Optional[common.Reporter] = None
         ) -> str:

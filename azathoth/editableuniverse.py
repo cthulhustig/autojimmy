@@ -31,32 +31,16 @@ class EditableUniverse(astronomer.Universe):
             labels=labels,
             vectors=vectors)
 
-    def insertSector(
+    def addWorld(
             self,
-            sector: azathoth.EditableSector,
-            worlds: typing.Optional[typing.Collection[azathoth.EditableWorld]]
+            world: astronomer.World
             ) -> None:
-        common.validateObject(name='sector', value=sector, objectType=azathoth.EditableSector, allowNone=False)
-        common.validateCollection(name='worlds', value=worlds, elementType=azathoth.EditableWorld, allowNone=True)
+        common.validateObject(name='world', value=world, objectType=astronomer.World, allowNone=False)
+        self._addWorld(world)
 
-        self.deleteSector(sector.position())
-
-        self._addSector(sector)
-        if worlds:
-            for world in worlds:
-                self._addWorld(world)
-
-    def deleteSector(
+    def removeWorld(
             self,
-            sectorPos: astronomer.SectorPosition
+            world: astronomer.World
             ) -> None:
-        common.validateObject(name='sectorPos', value=sectorPos, objectType=astronomer.SectorPosition, allowNone=False)
-
-        sector = self.sectorByPosition(sectorPos)
-        if sector:
-            self._removeSector(sector)
-
-        worlds = self.worldsInSector(sectorPos)
-        if worlds:
-            for world in worlds:
-                self._removeWorld(world)
+        common.validateObject(name='world', value=world, objectType=astronomer.World, allowNone=False)
+        self._removeWorld(world)

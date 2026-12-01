@@ -437,6 +437,25 @@ class FormLayoutEx(QtWidgets.QFormLayout):
 
         self._initRowWidget(row)
 
+    def setRowVisibility(self, row: int, visible: bool) -> None:
+        changed = False
+
+        label = self.labelAt(row)
+        if label is not None:
+            changed |= label.isVisible() != visible
+            label.setVisible(visible)
+
+        field = self.fieldAt(row)
+        if field is not None:
+            if isinstance(field, QtWidgets.QWidget):
+                changed |= field.isVisible() != visible
+                field.setVisible(visible)
+            elif isinstance(field, QtWidgets.QLayout):
+                changed |= FormLayoutEx._setLayoutVisibility(field, visible)
+
+        if changed:
+            self.invalidate()
+
     def _initRowWidget(
             self,
             row: int
@@ -596,3 +615,13 @@ class FormLayoutEx(QtWidgets.QFormLayout):
         label = self.labelAt(row) if row >= 0 else None
         if label:
             label.setToolTip(toolTip)
+
+    @staticmethod
+    def _setLayoutVisibility(layout: QtWidgets.QLayout, visible: bool) -> bool:
+        changed = False
+        for child in layout:
+            if isinstance(child, QtWidgets.QWidget):
+                changed |= child.isVisible() != visible
+            elif isinstance(child, QtWidgets.QLayout):
+                changed |= FormLayoutEx._setLayoutChildrenVisibility(child, visible)
+        return changed

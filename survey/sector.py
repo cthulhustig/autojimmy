@@ -121,12 +121,12 @@ def _createWorld(
 
     zone = attributes.get(_WorldAttribute.Zone)
     if zone is not None:
-        zone = survey.parseSystemZoneString(zone=zone, reporter=reporter)
+        zone = survey.parseZoneString(zone=zone, reporter=reporter)
 
     uwp = attributes.get(_WorldAttribute.UWP)
     if uwp is not None:
         starport, worldSize, atmosphere, hydrographics, population, government, lawLevel, techLevel = \
-            survey.parseSystemUWPString(uwp=uwp, reporter=reporter)
+            survey.parseUWPString(uwp=uwp, reporter=reporter)
         uwp = survey.RawUWP(
             starport=starport,
             worldSize=worldSize,
@@ -140,7 +140,7 @@ def _createWorld(
     economics = attributes.get(_WorldAttribute.Economics)
     if economics is not None:
         resources, labour, infrastructure, efficiency = \
-            survey.parseSystemEconomicsString(economics=economics, reporter=reporter)
+            survey.parseEconomicsString(economics=economics, reporter=reporter)
         economics = survey.RawEconomics(
             resources=resources,
             labour=labour,
@@ -150,7 +150,7 @@ def _createWorld(
     culture = attributes.get(_WorldAttribute.Culture)
     if culture is not None:
         heterogeneity, acceptance, strangeness, symbols = \
-            survey.parseSystemCultureString(culture=culture, reporter=reporter)
+            survey.parseCultureString(culture=culture, reporter=reporter)
         culture = survey.RawCulture(
             heterogeneity=heterogeneity,
             acceptance=acceptance,
@@ -159,17 +159,17 @@ def _createWorld(
 
     nobilities = attributes.get(_WorldAttribute.Nobilities)
     if nobilities is not None:
-        nobilities = survey.parseSystemNobilityString(nobilities, reporter=reporter)
+        nobilities = survey.parseNobilityString(nobilities, reporter=reporter)
 
     bases = attributes.get(_WorldAttribute.Bases)
     if bases is not None:
-        bases = survey.parseSystemBasesString(bases, reporter=reporter)
+        bases = survey.parseBasesString(bases, reporter=reporter)
 
     remarks = attributes.get(_WorldAttribute.Remarks)
     if remarks is not None:
         tradeCodes, majorHomeWorlds, minorHomeWorlds, sophontPopulations, dieBackSophonts, \
             owningSystems, colonySystems, rulingAllegiances, researchStations, unrecognisedRemarks = \
-            survey.parseSystemRemarksString(string=remarks, reporter=reporter)
+            survey.parseRemarksString(string=remarks, reporter=reporter)
 
         if majorHomeWorlds is not None:
             majorHomeWorlds = [survey.RawSophontPopulation(sophont=sophont, percentage=percentage)
@@ -206,7 +206,7 @@ def _createWorld(
     pbg = attributes.get(_WorldAttribute.PBG)
     if pbg is not None:
         populationMultiplier, planetoidBeltCount, gasGiantCount = \
-            survey.parseSystemPBGString(pbg=pbg, reporter=reporter)
+            survey.parsePBGString(pbg=pbg, reporter=reporter)
         pbg = survey.RawPBG(
             populationMultiplier=populationMultiplier,
             planetoidBeltCount=planetoidBeltCount,
@@ -214,17 +214,17 @@ def _createWorld(
 
     systemWorlds = attributes.get(_WorldAttribute.SystemWorlds)
     if systemWorlds is not None:
-        systemWorlds = survey.parseSystemWorldCountString(string=systemWorlds, reporter=reporter)
+        systemWorlds = survey.parseWorldCountString(string=systemWorlds, reporter=reporter)
 
     stars = attributes.get(_WorldAttribute.Stellar)
     if stars is not None:
-        stars = survey.parseSystemStellarString(string=stars, reporter=reporter)
+        stars = survey.parseStellarString(string=stars, reporter=reporter)
         stars = [survey.RawStar(luminosityClass=luminosityClass, spectralClass=spectralClass, spectralScale=spectralScale)
                 for luminosityClass, spectralClass, spectralScale in stars]
 
     importance = attributes.get(_WorldAttribute.Importance)
     if importance is not None:
-        importance = survey.parseSystemImportanceString(string=importance, reporter=reporter)
+        importance = survey.parseImportanceString(string=importance, reporter=reporter)
 
     return survey.RawWorld(
         x=hexX,
@@ -500,13 +500,13 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.Zone:
         zone = world.zone()
         if zone is not None:
-            value = survey.formatSystemZoneString(
+            value = survey.formatZoneString(
                 zone=zone,
                 reporter=reporter)
     elif attribute is _WorldAttribute.UWP:
         uwp = world.uwp()
         if uwp is not None:
-            value = survey.formatSystemUWPString(
+            value = survey.formatUWPString(
                 starport=uwp.starport(),
                 worldSize=uwp.worldSize(),
                 atmosphere=uwp.atmosphere(),
@@ -519,7 +519,7 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.Remarks:
         remarks = world.remarks()
         if remarks is not None:
-            value = survey.formatSystemRemarksString(
+            value = survey.formatRemarksString(
                 tradeCodes=remarks.tradeCodes(),
                 majorRaceHomeWorlds=[(p.sophont(), p.percentage()) for p in remarks.majorRaceHomeWorlds()] if remarks.majorRaceHomeWorlds() else None,
                 minorRaceHomeWorlds=[(p.sophont(), p.percentage()) for p in remarks.minorRaceHomeWorlds()] if remarks.minorRaceHomeWorlds() else None,
@@ -534,13 +534,13 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.Importance:
         importance = world.importance()
         if importance is not None:
-            value = survey.formatSystemImportanceString(
+            value = survey.formatImportanceString(
                 importance=importance,
                 reporter=reporter)
     elif attribute is _WorldAttribute.Economics:
         economics = world.economics()
         if economics is not None:
-            value = survey.formatSystemEconomicsString(
+            value = survey.formatEconomicsString(
                 resources=economics.resources(),
                 labour=economics.labour(),
                 infrastructure=economics.infrastructure(),
@@ -549,7 +549,7 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.Culture:
         culture = world.culture()
         if culture is not None:
-            value = survey.formatSystemCultureString(
+            value = survey.formatCultureString(
                 heterogeneity=culture.heterogeneity(),
                 acceptance=culture.acceptance(),
                 strangeness=culture.strangeness(),
@@ -558,19 +558,19 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.Nobilities:
         nobilities = world.nobilities()
         if nobilities is not None:
-            value = survey.formatSystemNobilityString(
+            value = survey.formatNobilityString(
                 nobilities=nobilities,
                 reporter=reporter)
     elif attribute is _WorldAttribute.Bases:
         bases = world.bases()
         if bases is not None:
-            value = survey.formatSystemBasesString(
+            value = survey.formatBasesString(
                 bases=bases,
                 reporter=reporter)
     elif attribute is _WorldAttribute.PBG:
         pbg = world.pbg()
         if pbg is not None:
-            value = survey.formatSystemPBGString(
+            value = survey.formatPBGString(
                 populationMultiplier=pbg.populationMultiplier(),
                 planetoidBelts=pbg.planetoidBeltCount(),
                 gasGiants=pbg.gasGiantCount(),
@@ -578,7 +578,7 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.SystemWorlds:
         systemWorlds = world.systemWorlds()
         if systemWorlds is not None:
-            value = survey.formatSystemWorldCountString(
+            value = survey.formatWorldCountString(
                 count=systemWorlds,
                 reporter=reporter)
     elif attribute is _WorldAttribute.Allegiance:
@@ -586,7 +586,7 @@ def _worldAttribute(
     elif attribute is _WorldAttribute.Stellar:
         stars = world.stars()
         if stars is not None:
-            value = survey.formatSystemStellarString(
+            value = survey.formatStellarString(
                 stars=[(s.luminosityClass(), s.spectralClass(), s.spectralScale()) for s in stars],
                 reporter=reporter)
 

@@ -1,3 +1,4 @@
+from .data.enums import *
 from .data.milieu import *
 from .data.astrometrics import *
 from .data.hexpaths import *

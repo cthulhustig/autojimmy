@@ -133,7 +133,7 @@ class RouteCache(object):
         if self._universe != universe:
             return
 
-        for obj in itertools.chain(changeEvent.deleted(), changeEvent.modified()):
+        for obj in changeEvent.deleted():
             if isinstance(obj, astronomer.Route):
                 routeInfo = self._routeIdToRouteInfoMap.get(obj.entityId())
                 if routeInfo is None:
@@ -157,7 +157,7 @@ class RouteCache(object):
         if self._universe != universe:
             return
 
-        for obj in itertools.chain(changeEvent.added(), changeEvent.modified()):
+        for obj in changeEvent.added():
             if isinstance(obj, astronomer.Route):
                 routeInfo = RouteCache._createRouteInfo(route=obj)
                 if routeInfo is not None:

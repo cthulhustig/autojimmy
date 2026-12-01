@@ -1,7 +1,53 @@
 import astronomer
 import common
-import itertools
+import survey
 import typing
+
+class SectorLabel(astronomer.Entity):
+    def __init__(
+            self,
+            entityId: str,
+            text: str,
+            worldX: float,
+            worldY: float,
+            colour: typing.Optional[str] = None,
+            size: typing.Optional[astronomer.LabelSize] = None,
+            wrap: bool = False
+            ) -> None:
+        super().__init__(entityId=entityId)
+
+        common.validateStr(name='text', value=text, allowEmpty=False)
+        common.validateFloat(name='worldX', value=worldX)
+        common.validateFloat(name='worldY', value=worldY)
+        survey.validateHtmlColour(name='colour', value=colour, allowNone=True)
+        common.validateObject(name='size', value=size, objectType=astronomer.LabelSize, allowNone=True)
+        common.validateBool(name='wrap', value=wrap)
+
+        self._text = text
+        self._worldX = worldX
+        self._worldY = worldY
+        self._colour = colour
+        self._size = size
+        self._wrap = wrap
+
+    def text(self) -> str:
+        return self._text
+
+    # Offset from top left of sector in world coordinates
+    def worldX(self) -> float:
+        return self._worldX
+
+    def worldY(self) -> float:
+        return self._worldY
+
+    def colour(self) -> typing.Optional[str]:
+        return self._colour
+
+    def size(self) -> typing.Optional[astronomer.LabelSize]:
+        return self._size
+
+    def wrap(self) -> bool:
+        return self._wrap
 
 class Sector(astronomer.Entity):
     def __init__(

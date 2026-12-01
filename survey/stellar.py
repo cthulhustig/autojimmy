@@ -16,7 +16,7 @@ _ValidLuminosityClasses = common.OrderedSet(['D', 'Ia', 'Ib', 'III', 'II', 'IV',
 _ValidSpectralClasses = common.OrderedSet(['O', 'B', 'A', 'F', 'G', 'K', 'M'])
 _ValidSpectralScales = common.OrderedSet(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'])
 
-def parseSystemStellarString(
+def parseStellarString(
         string: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.List[typing.Tuple[
@@ -42,7 +42,7 @@ def parseSystemStellarString(
             continue # Ignore Unrecognised data
     return stars
 
-def formatSystemStellarString(
+def formatStellarString(
         stars: typing.Iterable[typing.Tuple[
             str, # Luminosity Class
             typing.Optional[str], # Spectral Class

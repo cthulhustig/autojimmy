@@ -107,6 +107,7 @@ def configureAppStyle(
         palette.setColor(QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Text, QtGui.QColor(127, 127, 127))
         palette.setColor(QtGui.QPalette.ColorRole.Light, QtGui.QColor(99, 99, 99))
         palette.setColor(QtGui.QPalette.ColorGroup.Disabled, QtGui.QPalette.ColorRole.Light, QtGui.QColor(80, 80, 80))
+        palette.setColor(QtGui.QPalette.ColorRole.Mid, QtGui.QColor(66, 66, 66))
         palette.setColor(QtGui.QPalette.ColorRole.Dark, QtGui.QColor(35, 35, 35))
         palette.setColor(QtGui.QPalette.ColorRole.Shadow, QtGui.QColor(20, 20, 20))
         palette.setColor(QtGui.QPalette.ColorRole.Button, QtGui.QColor(53, 53, 53))

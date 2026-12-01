@@ -267,7 +267,7 @@ class World(astronomer.Entity):
             ) -> bool:
         return tradeCode in self._tradeCodes
 
-    def sophonts(self) -> typing.Sequence[astronomer.SophontPopulation]:
+    def sophontPopulations(self) -> typing.Sequence[astronomer.SophontPopulation]:
         return common.ConstSequenceRef(self._sophontPopulationMap.values())
 
     def hasSophont(self, code: str) -> bool:
@@ -351,7 +351,7 @@ class World(astronomer.Entity):
         for allegiance in self._rulingAllegiances:
             rulingAllegiances.append(allegiance.code())
 
-        self._remarksString = survey.formatSystemRemarksString(
+        self._remarksString = survey.formatRemarksString(
             tradeCodes=tradeCodes,
             majorRaceHomeWorlds=majorRaceHomeWorlds,
             minorRaceHomeWorlds=minorRaceHomeWorlds,

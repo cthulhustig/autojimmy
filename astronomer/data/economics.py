@@ -125,7 +125,7 @@ class Economics(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemEconomicsString(
+            self._string = survey.formatEconomicsString(
                 resources=self._valueMap.get(Economics.Element.Resources),
                 labour=self._valueMap.get(Economics.Element.Labour),
                 infrastructure=self._valueMap.get(Economics.Element.Infrastructure),
@@ -172,3 +172,12 @@ class Economics(object):
     def descriptionMap(element: Element) -> typing.Mapping[str, str]:
         return Economics._ValueDescriptionsMap[element]
 
+    @staticmethod
+    def fromString(string: str) -> Economics:
+        resources, labour, infrastructure, efficiency = \
+            survey.parseEconomicsString(string)
+        return Economics(
+            resources=resources,
+            labour=labour,
+            infrastructure=infrastructure,
+            efficiency=efficiency)

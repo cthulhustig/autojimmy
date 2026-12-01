@@ -92,7 +92,7 @@ class Star(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemStellarString(stars=[(
+            self._string = survey.formatStellarString(stars=[(
                 self._valueMap.get(Star.Element.LuminosityClass),
                 self._valueMap.get(Star.Element.SpectralClass),
                 self._valueMap.get(Star.Element.SpectralScale))])
@@ -126,6 +126,6 @@ class Stellar(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemStellarString(
+            self._string = survey.formatStellarString(
                 stars=[(s.code(Star.Element.LuminosityClass), s.code(Star.Element.SpectralClass), s.code(Star.Element.SpectralScale)) for s in self._stars])
         return self._string

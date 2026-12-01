@@ -231,7 +231,7 @@ class SectorTable(gui.ListTable):
             return
 
         sectorsChanged = False
-        for obj in itertools.chain(changeEvent.added(), changeEvent.modified(), changeEvent.deleted()):
+        for obj in itertools.chain(changeEvent.added(), changeEvent.deleted()):
             if isinstance(obj, astronomer.Sector):
                 sectorsChanged = True
                 break

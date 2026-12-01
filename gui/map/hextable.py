@@ -842,7 +842,7 @@ class HexTable(gui.FrozenColumnListTable):
                     tableItem = QtWidgets.QTableWidgetItem()
                     if world:
                         displayText = ''
-                        for sophont in world.sophonts():
+                        for sophont in world.sophontPopulations():
                             if displayText:
                                 displayText += ', '
                             displayText += sophont.name()
@@ -1099,7 +1099,7 @@ class HexTable(gui.FrozenColumnListTable):
             return gui.createStringToolTip(allegiance.name())
         elif columnType == self.ColumnType.Sophont:
             lines = []
-            for sophont in world.sophonts():
+            for sophont in world.sophontPopulations():
                 line = sophont.name()
 
                 if sophont.isHomeWorld():

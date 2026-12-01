@@ -58,7 +58,7 @@ class PBG(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemPBGString(
+            self._string = survey.formatPBGString(
                 populationMultiplier=self._valueMap.get(PBG.Element.PopulationMultiplier),
                 planetoidBelts=self._valueMap.get(PBG.Element.PlanetoidBelts),
                 gasGiants=self._valueMap.get(PBG.Element.GasGiants))
@@ -94,3 +94,11 @@ class PBG(object):
     def descriptionMap(element: Element) -> typing.Mapping[str, str]:
         return PBG._ValueDescriptionsMap[element]
 
+    @staticmethod
+    def fromString(string: str) -> PBG:
+        populationMultiplier, planetoidBelts, gasGiants = \
+            survey.parsePBGString(string)
+        return PBG(
+            populationMultiplier=populationMultiplier,
+            planetoidBelts=planetoidBelts,
+            gasGiants=gasGiants)

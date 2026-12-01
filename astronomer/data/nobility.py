@@ -48,23 +48,26 @@ def codeToNobilityType(code: str) -> typing.Optional[NobilityType]:
 class Nobilities(object):
     def __init__(
             self,
-            nobilities: typing.Optional[typing.Collection[NobilityType]] = None
+            elements: typing.Optional[typing.Collection[NobilityType]] = None
             ) -> None:
-        common.validateCollection(name='nobilities', value=nobilities, elementType=NobilityType, allowNone=True)
+        common.validateCollection(name='elements', value=elements, elementType=NobilityType, allowNone=True)
 
-        self._nobilities = list(nobilities) if nobilities else []
+        self._elements = list(elements) if elements else []
         self._string = None
 
+    def elements(self) -> typing.Collection[NobilityType]:
+        return common.ConstCollectionRef(self._elements)
+
     def isEmpty(self) -> bool:
-        return len(self._nobilities) == 0
+        return len(self._elements) == 0
 
     def hasNobility(self, nobility: NobilityType) -> bool:
-        return nobility in self._nobilities
+        return nobility in self._elements
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemNobilityString(
-                nobilities=[_NobilityTypeToCodeMap[n] for n in self._nobilities])
+            self._string = survey.formatNobilityString(
+                nobilities=[_NobilityTypeToCodeMap[n] for n in self._elements])
         return self._string
 
     @staticmethod
@@ -80,13 +83,13 @@ class Nobilities(object):
         return _NobilityTypeToDescriptionMap
 
     def __getitem__(self, index: int) -> NobilityType:
-        return self._nobilities.__getitem__(index)
+        return self._elements.__getitem__(index)
 
     def __iter__(self) -> typing.Iterator[NobilityType]:
-        return self._nobilities.__iter__()
+        return self._elements.__iter__()
 
     def __next__(self) -> typing.Any:
-        return self._nobilities.__next__()
+        return self._elements.__next__()
 
     def __len__(self) -> int:
-        return self._nobilities.__len__()
+        return self._elements.__len__()

@@ -6,7 +6,7 @@ import threading
 import typing
 
 class UniverseEditor(object):
-    _UndoStackSize = 4 # TODO: This should be a lot higher
+    _UndoStackSize = 100 # TODO: Not sure what size this should be
 
     _instance = None # Singleton instance
     _lock = threading.Lock()

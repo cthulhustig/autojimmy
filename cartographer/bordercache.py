@@ -128,7 +128,7 @@ class BorderCache(object):
         if self._universe != universe:
             return
 
-        for obj in itertools.chain(changeEvent.deleted(), changeEvent.modified()):
+        for obj in changeEvent.deleted():
             if isinstance(obj, astronomer.Border):
                 borderInfo = self._borderIdToInfoMap.get(obj.entityId())
                 if borderInfo is None:
@@ -153,7 +153,7 @@ class BorderCache(object):
         if self._universe != universe:
             return
 
-        for obj in itertools.chain(changeEvent.added(), changeEvent.modified()):
+        for obj in changeEvent.added():
             if isinstance(obj, astronomer.Border):
                 borderInfo = self._createBorderInfo(border=obj)
                 if borderInfo is not None:

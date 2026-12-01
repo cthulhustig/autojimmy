@@ -2,7 +2,9 @@ import common
 import re
 import typing
 
-_UWPPattern = re.compile(r'^\s*([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])-([0-9A-Za-z?])\s*$')
+# This regex allows the following
+# - The '-' before the TL optional
+_UWPPattern = re.compile(r'^\s*([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])-?([0-9A-Za-z?])\s*$')
 
 # NOTE: Use ordered set to hold valid strings as they may get listed in
 # error messages a validate* function fails
@@ -35,7 +37,7 @@ def _processParsedCode(
 
     return checkCode
 
-def parseSystemUWPString(
+def parseUWPString(
         uwp: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Tuple[
@@ -89,7 +91,7 @@ def _processFormatCode(
 
     return checkCode
 
-def formatSystemUWPString(
+def formatUWPString(
         starport: typing.Optional[str],
         worldSize: typing.Optional[str],
         atmosphere: typing.Optional[str],
@@ -109,6 +111,30 @@ def formatSystemUWPString(
         government=_processFormatCode(code=government, allowed=_ValidGovernmentCodes, name='Government', reporter=reporter),
         lawLevel=_processFormatCode(code=lawLevel, allowed=_ValidLawLevelCodes, name='Law Level', reporter=reporter),
         techLevel=_processFormatCode(code=techLevel, allowed=_ValidTechLevelCodes, name='Tech Level', reporter=reporter))
+
+def uwpStarportCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidStarportCodes)
+
+def uwpWorldSizeCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidWorldSizeCodes)
+
+def uwpAtmosphereCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidAtmosphereCodes)
+
+def uwpHydrographicsCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidHydrographicsCodes)
+
+def uwpPopulationCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidPopulationCodes)
+
+def uwpGovernmentCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidGovernmentCodes)
+
+def uwpLawLevelCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidLawLevelCodes)
+
+def uwpTechLevelCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidTechLevelCodes)
 
 def validateStarport(
         name: str,

@@ -16,6 +16,7 @@ class Icon(enum.Enum):
     FileRename = 'file_rename.svg'
     FileImport = 'file_import.svg'
     FileExport = 'file_export.svg'
+    List = 'list.svg'
     ListNew = 'list_new.svg'
     GridNew = 'grid_new.svg'
     Search = 'search.svg'

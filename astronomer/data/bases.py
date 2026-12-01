@@ -133,32 +133,35 @@ def codeToBaseTypes(code: str) -> typing.Optional[typing.Collection[BaseType]]:
 class Bases(object):
     def __init__(
             self,
-            bases: typing.Optional[typing.Collection[BaseType]] = None
+            elements: typing.Optional[typing.Collection[BaseType]] = None
             ) -> None:
-        common.validateCollection(name='bases', value=bases, elementType=BaseType, allowNone=True)
+        common.validateCollection(name='elements', value=elements, elementType=BaseType, allowNone=True)
 
-        self._bases = list(bases) if bases else []
+        self._elements = list(elements) if elements else []
         self._string = None
 
+    def elements(self) -> typing.Collection[BaseType]:
+        return common.ConstCollectionRef(self._elements)
+
     def isEmpty(self) -> bool:
-        return not self._bases
+        return not self._elements
 
     def count(self) -> int:
-        return len(self._bases)
+        return len(self._elements)
 
     def hasBase(self, base: BaseType) -> bool:
-        return base in self._bases
+        return base in self._elements
 
     def hasScoutBase(self) -> bool:
         for base in _ScoutBaseTypes:
-            if base in self._bases:
+            if base in self._elements:
                 return True
         return False
 
     def scoutBases(self) -> typing.Optional[typing.Iterable[BaseType]]:
         scoutBases = None
         for base in _ScoutBaseTypes:
-            if base in self._bases:
+            if base in self._elements:
                 if scoutBases == None:
                     scoutBases = set()
                 scoutBases.add(base)
@@ -166,14 +169,14 @@ class Bases(object):
 
     def hasMilitaryBase(self) -> bool:
         for base in _MilitaryBaseTypes:
-            if base in self._bases:
+            if base in self._elements:
                 return True
         return False
 
     def militaryBases(self) -> typing.Optional[typing.Iterable[BaseType]]:
         militaryBases = None
         for base in _MilitaryBaseTypes:
-            if base in self._bases:
+            if base in self._elements:
                 if militaryBases == None:
                     militaryBases = set()
                 militaryBases.add(base)
@@ -181,8 +184,8 @@ class Bases(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemBasesString(
-                bases=[_BaseTypeToCodeMap[b] for b in self._bases])
+            self._string = survey.formatBasesString(
+                bases=[_BaseTypeToCodeMap[b] for b in self._elements])
         return self._string
 
     @staticmethod
@@ -198,13 +201,13 @@ class Bases(object):
         return _BaseTypeToDescriptionMap
 
     def __getitem__(self, index: int) -> BaseType:
-        return self._bases.__getitem__(index)
+        return self._elements.__getitem__(index)
 
     def __iter__(self) -> typing.Iterator[BaseType]:
-        return self._bases.__iter__()
+        return self._elements.__iter__()
 
     def __next__(self) -> typing.Any:
-        return self._bases.__next__()
+        return self._elements.__next__()
 
     def __len__(self) -> int:
-        return self._bases.__len__()
+        return self._elements.__len__()

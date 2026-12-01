@@ -316,7 +316,7 @@ def calculateTradeCodes(
         mergeTradeCodes: typing.Optional[typing.Collection[TradeCode]] = None
         ) -> typing.Set[TradeCode]:
     starport, size, atmosphere, hydrographics, population, government, \
-        lawLevel, techLevel = survey.parseSystemUWPString(uwp)
+        lawLevel, techLevel = survey.parseUWPString(uwp)
     size = survey.ehexToInteger(size)
     atmosphere = survey.ehexToInteger(atmosphere)
     hydrographics = survey.ehexToInteger(hydrographics)

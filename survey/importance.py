@@ -11,7 +11,7 @@ import typing
 # - Allows multi-digit numbers
 _ImportancePattern = re.compile(r'^\s*(?:\{\s*([+-]?\d+)?\s*\}|([+-]?\d+))\s*$')
 
-def parseSystemImportanceString(
+def parseImportanceString(
         string: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[int]:
@@ -28,7 +28,7 @@ def parseSystemImportanceString(
 
     return int(result[1])
 
-def formatSystemImportanceString(
+def formatImportanceString(
         importance: int,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[str]:

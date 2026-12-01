@@ -113,7 +113,7 @@ class RegionCache(object):
         if self._universe != universe:
             return
 
-        for obj in itertools.chain(changeEvent.deleted(), changeEvent.modified()):
+        for obj in changeEvent.deleted():
             if isinstance(obj, astronomer.Region):
                 regionInfo = self._regionIdToInfoMap.get(obj.entityId())
                 if regionInfo is None:
@@ -133,7 +133,7 @@ class RegionCache(object):
         if self._universe != universe:
             return
 
-        for obj in itertools.chain(changeEvent.added(), changeEvent.modified()):
+        for obj in changeEvent.added():
             if isinstance(obj, astronomer.Region):
                 regionInfo = self._createRegionInfo(region=obj)
                 if regionInfo is not None:

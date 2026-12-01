@@ -120,18 +120,6 @@ class EntityFactoryInterface(object):
             ) -> astronomer.Region:
         raise NotImplementedError(f'{type(self)} is derived from EntityFactoryInterface so must implement createRegion')
 
-    def createSectorLabel(
-            self,
-            entityId: str,
-            text: str,
-            worldX: float,
-            worldY: float,
-            colour: typing.Optional[str] = None,
-            size: typing.Optional[astronomer.LabelSize] = None,
-            wrap: bool = False
-            ) -> astronomer.SectorLabel:
-        raise NotImplementedError(f'{type(self)} is derived from EntityFactoryInterface so must implement createSectorLabel')
-
     def createMapLabel(
             self,
             entityId: str,
@@ -349,25 +337,6 @@ class DefaultEntityFactory(EntityFactoryInterface):
             hexes=hexes,
             colour=colour,
             labels=labels)
-
-    def createSectorLabel(
-            self,
-            entityId: str,
-            text: str,
-            worldX: float,
-            worldY: float,
-            colour: typing.Optional[str] = None,
-            size: typing.Optional[astronomer.LabelSize] = None,
-            wrap: bool = False
-            ) -> astronomer.SectorLabel:
-        return astronomer.SectorLabel(
-            entityId=entityId,
-            text=text,
-            worldX=worldX,
-            worldY=worldY,
-            colour=colour,
-            size=size,
-            wrap=wrap)
 
     def createMapLabel(
             self,

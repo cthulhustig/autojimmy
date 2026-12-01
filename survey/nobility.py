@@ -16,7 +16,7 @@ _ValidNobilityCodes = common.OrderedSet([
     'H', # Emperor
 ])
 
-def parseSystemNobilityString(
+def parseNobilityString(
         string: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.List[str]:
@@ -29,7 +29,7 @@ def parseSystemNobilityString(
         nobilities.append(code)
     return nobilities
 
-def formatSystemNobilityString(
+def formatNobilityString(
         nobilities: typing.Iterable[str],
         reporter: typing.Optional[common.Reporter] = None
         ) -> str:

@@ -338,7 +338,7 @@ class UWP(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemUWPString(
+            self._string = survey.formatUWPString(
                 starport=self._valueMap.get(UWP.Element.StarPort),
                 worldSize=self._valueMap.get(UWP.Element.WorldSize),
                 atmosphere=self._valueMap.get(UWP.Element.Atmosphere),
@@ -378,3 +378,18 @@ class UWP(object):
     @staticmethod
     def descriptionMap(element: Element) -> typing.Mapping[str, str]:
         return UWP._ValueDescriptionsMap[element]
+
+    @staticmethod
+    def fromString(string: str) -> UWP:
+        starport, worldSize, atmosphere, hydrographics, population, government, lawLevel, techLevel = \
+            survey.parseUWPString(string)
+        return UWP(
+            starport=starport,
+            worldSize=worldSize,
+            atmosphere=atmosphere,
+            hydrographics=hydrographics,
+            population=population,
+            government=government,
+            lawLevel=lawLevel,
+            techLevel=techLevel)
+

@@ -30,7 +30,7 @@ def _processParsedCode(
 
     return checkCode
 
-def parseSystemPBGString(
+def parsePBGString(
         pbg: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Tuple[
@@ -83,7 +83,7 @@ def _processFormatCode(
 
     return checkCode
 
-def formatSystemPBGString(
+def formatPBGString(
         populationMultiplier: typing.Optional[str],
         planetoidBelts: typing.Optional[str],
         gasGiants: typing.Optional[str],

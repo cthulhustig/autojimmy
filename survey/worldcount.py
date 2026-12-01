@@ -2,7 +2,7 @@ import common
 import survey
 import typing
 
-def parseSystemWorldCountString(
+def parseWorldCountString(
         string: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[int]:
@@ -23,7 +23,7 @@ def parseSystemWorldCountString(
 
     return result
 
-def formatSystemWorldCountString(
+def formatWorldCountString(
         count: int,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[str]:

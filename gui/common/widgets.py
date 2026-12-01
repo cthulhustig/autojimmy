@@ -704,21 +704,23 @@ class TextEditEx(QtWidgets.QTextEdit):
 
     def enableDelayedTextEdited(
             self,
-            msecs: int
+            msecs: int = 1000
             ) -> None:
         if not self._delayedTextEditedTimer:
             self._delayedTextEditedTimer = QtCore.QTimer()
             self._delayedTextEditedTimer.setSingleShot(True)
             self._delayedTextEditedTimer.timeout.connect(self._delayedTextEditedFired)
+
             self.textChanged.connect(self._primeDelayedTextEdited)
         self._delayedTextEditedTimer.setInterval(msecs)
 
     def disableDelayedTextEdited(self) -> None:
         if self._delayedTextEditedTimer:
+            self.textChanged.disconnect(self._primeDelayedTextEdited)
+
             self._delayedTextEditedTimer.stop()
             del self._delayedTextEditedTimer
             self._delayedTextEditedTimer = None
-        self.textChanged.disconnect(self._primeDelayedTextEdited)
 
     def setHtml(self, text: typing.Optional[str]) -> None:
         # The delayed edit timer is cancelled when the text is
@@ -867,21 +869,24 @@ class LineEditEx(QtWidgets.QLineEdit):
 
     def enableDelayedTextEdited(
             self,
-            msecs: int
+            msecs: int = 1000
             ) -> None:
         if not self._delayedTextEditedTimer:
             self._delayedTextEditedTimer = QtCore.QTimer()
             self._delayedTextEditedTimer.setSingleShot(True)
             self._delayedTextEditedTimer.timeout.connect(self._delayedTextEditedFired)
+
             self.textEdited.connect(self._primeDelayedTextEdited)
+
         self._delayedTextEditedTimer.setInterval(msecs)
 
     def disableDelayedTextEdited(self) -> None:
         if self._delayedTextEditedTimer:
+            self.textEdited.disconnect(self._primeDelayedTextEdited)
+
             self._delayedTextEditedTimer.stop()
             del self._delayedTextEditedTimer
             self._delayedTextEditedTimer = None
-        self.textEdited.disconnect(self._primeDelayedTextEdited)
 
     def setPalette(self, palette: QtGui.QPalette) -> None:
         if self._regexCheckingEnabled:
@@ -1094,7 +1099,7 @@ class ComboBoxEx(QtWidgets.QComboBox):
 
     def enableDelayedUserEdited(
             self,
-            msecs: int
+            msecs: int = 1000
             ) -> None:
         if not self._delayedUserEditedTimer:
             self._delayedUserEditedTimer = QtCore.QTimer()
@@ -1114,13 +1119,14 @@ class ComboBoxEx(QtWidgets.QComboBox):
 
     def disableDelayedUserEdited(self) -> None:
         if self._delayedUserEditedTimer:
+            self.activated.disconnect(self._userEdited)
+            lineEdit = self.lineEdit()
+            if lineEdit:
+                lineEdit.textEdited.disconnect(self._userEdited)
+
             self._delayedUserEditedTimer.stop()
             del self._delayedUserEditedTimer
             self._delayedUserEditedTimer = None
-        self.activated.disconnect(self._userEdited)
-        lineEdit = self.lineEdit()
-        if lineEdit:
-            lineEdit.textEdited.disconnect(self._userEdited)
 
     def setEditable(
             self,
@@ -1177,19 +1183,20 @@ class ComboBoxEx(QtWidgets.QComboBox):
 
     def setCurrentByUserData(
             self,
-            userData: typing.Any = None
+            userData: typing.Any
             ) -> None:
-        for index in range(self.count()):
-            itemData = self.itemData(index, QtCore.Qt.ItemDataRole.UserRole)
-            if userData == itemData:
-                self.setCurrentIndex(index)
-                return
+        index = self.findData(
+            userData,
+            QtCore.Qt.ItemDataRole.UserRole,
+            QtCore.Qt.MatchFlag.MatchExactly)
+        if index >= 0:
+            self.setCurrentIndex(index)
 
     def findUserData(self, userData: typing.Any) -> int:
-        for i in range(self.count()):
-            if userData == self.userDataByIndex(i):
-                return i
-        return -1
+        return self.findData(
+            userData,
+            QtCore.Qt.ItemDataRole.UserRole,
+            QtCore.Qt.MatchFlag.MatchExactly)
 
     def setSelection(
             self,

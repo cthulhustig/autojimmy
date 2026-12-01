@@ -8,8 +8,6 @@ from PyQt5 import QtWidgets, QtCore
 class DiceModifierWidget(QtWidgets.QWidget):
     modifierChanged = QtCore.pyqtSignal()
 
-    _EditModificationDelayMs = 1000
-
     def __init__(
             self,
             modifier: diceroller.DiceModifier,
@@ -27,8 +25,7 @@ class DiceModifierWidget(QtWidgets.QWidget):
         # displayed, if the text is longer than size of the edit box, it
         # shows the start of the string rather than the end of the string
         self._nameLineEdit.setCursorPosition(0)
-        self._nameLineEdit.enableDelayedTextEdited(
-            msecs=DiceModifierWidget._EditModificationDelayMs)
+        self._nameLineEdit.enableDelayedTextEdited()
         self._nameLineEdit.delayedTextEdited.connect(self._nameChanged)
 
         self._enabledCheckBox = gui.CheckBoxEx()

@@ -671,7 +671,7 @@ class SophontFilter(WorldFilter):
             rules: traveller.Rules,
             tagging: logic.WorldTagging
             ) -> bool:
-        sophonts = world.sophonts()
+        sophonts = world.sophontPopulations()
         if self._operation == StringFilterOperation.ContainsString:
             for sophont in sophonts:
                 if self._regex.search(sophont.name()):

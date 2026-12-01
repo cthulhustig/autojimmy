@@ -80,8 +80,6 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
 
     _NonePlaceholder = 'None'
 
-    _TextEditSignalDelayMsecs = 500
-
     def __init__(
             self,
             components: typing.Optional[typing.Iterable[construction.ComponentInterface]] = None,
@@ -279,8 +277,7 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
                     # give user as much horizontal space to type as possible
                     QtWidgets.QSizePolicy.Policy.Expanding,
                     QtWidgets.QSizePolicy.Policy.Fixed)
-                widget.enableDelayedTextEdited(
-                    msecs=_ComponentConfigWidget._TextEditSignalDelayMsecs)
+                widget.enableDelayedTextEdited()
                 connection = widget.delayedTextEdited.connect(
                     lambda: self._textEditChanged(widget, option))
             else:
@@ -304,9 +301,10 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
                 # Set current text AFTER adding items as the first item added
                 # will be auto selected
                 widget.setCurrentText(option.value())
-                widget.enableDelayedUserEdited(
-                    msecs=_ComponentConfigWidget._TextEditSignalDelayMsecs
-                    if option.isEditable() else 0)
+                if option.isEditable():
+                    widget.enableDelayedUserEdited()
+                else:
+                    widget.disableDelayedUserEdited()
                 connection = widget.delayedUserEdited.connect(
                     lambda: self._textComboChanged(widget, option))
                 if not option.isEditable():

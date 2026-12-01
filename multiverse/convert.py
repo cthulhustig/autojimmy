@@ -886,7 +886,7 @@ def _createDbSystems(
             rawZone = rawWorld.zone()
             dbZone = None
             if rawZone:
-                dbZone = survey.parseSystemZoneString(zone=rawZone.upper())
+                dbZone = survey.parseZoneString(zone=rawZone.upper())
                 if dbZone == 'G':
                     # In the database a green zone is represented by null
                     dbZone = None

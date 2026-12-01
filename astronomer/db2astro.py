@@ -439,7 +439,7 @@ def convertDbSystemsToAstronomerWorlds(
                             nobilityTypes.append(nobilityType)
 
                     try:
-                        nobilities = astronomer.Nobilities(nobilities=nobilityTypes)
+                        nobilities = astronomer.Nobilities(elements=nobilityTypes)
                     except Exception as ex:
                         logging.warning('Failed to create nobilities {context}'.format(
                                 context=logMessageContext),
@@ -460,7 +460,7 @@ def convertDbSystemsToAstronomerWorlds(
                             baseTypes.extend(codeBaseTypes)
 
                     try:
-                        bases = astronomer.Bases(bases=baseTypes)
+                        bases = astronomer.Bases(elements=baseTypes)
                     except Exception as ex:
                         logging.warning('Failed to create bases {context}'.format(
                                 context=logMessageContext),
@@ -648,7 +648,7 @@ def _createAstronomerSectorLabels(
                         sectorId=dbSector.id(),
                         name=sectorLogName))
 
-            astroLabels.append(entityFactory.createSectorLabel(
+            astroLabels.append(astronomer.SectorLabel(
                 entityId=dbLabel.id(),
                 text=dbLabel.text(),
                 worldX=dbLabel.worldX(),

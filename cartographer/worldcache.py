@@ -191,7 +191,7 @@ class WorldInfo(object):
             0
 
         self.isMinorHomeWorld = False
-        for sophontPopulation in world.sophonts():
+        for sophontPopulation in world.sophontPopulations():
             if sophontPopulation.isHomeWorld() and not sophontPopulation.isMajorRace():
                 self.isMinorHomeWorld = True
                 break

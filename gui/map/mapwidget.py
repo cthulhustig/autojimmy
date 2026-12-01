@@ -447,9 +447,7 @@ class _TileCache(object):
             universe: azathoth.EditableUniverse,
             changeEvent: azathoth.ChangeEvent
             ) -> None:
-        objects = []
-        objects.extend(changeEvent.deleted())
-        objects.extend(changeEvent.modified())
+        objects = changeEvent.deleted()
         if objects:
             self._invalidateTiles(universe=universe, objects=objects)
 
@@ -458,9 +456,7 @@ class _TileCache(object):
             universe: azathoth.EditableUniverse,
             changeEvent: azathoth.ChangeEvent
             ) -> None:
-        objects = []
-        objects.extend(changeEvent.added())
-        objects.extend(changeEvent.modified())
+        objects = changeEvent.added()
         if objects:
             self._invalidateTiles(universe=universe, objects=objects)
 
@@ -1701,8 +1697,33 @@ class MapWidget(QtWidgets.QWidget):
             self,
             worldPos: typing.Union[QtCore.QPointF, QtCore.QPoint]
             ) -> astronomer.HexPosition:
-        absoluteX = int(round(worldPos.x() + 0.5))
-        absoluteY = int(round(worldPos.y() + (0.5 if (absoluteX % 2 == 0) else 0)))
+        x = worldPos.x()
+        y = worldPos.y()
+
+        # Convert world coordinates to fractional odd-q axial coordinates,
+        # round with the cube constraint, then convert back to absolute offset
+        # coordinates.
+        # https://www.redblobgames.com/grids/hexagons/#pixel-to-hex
+        fractionalQ = x + 0.5
+        fractionalR = y - (0.5 * x) + 0.25
+        fractionalS = -fractionalQ - fractionalR
+
+        roundedQ = int(round(fractionalQ))
+        roundedR = int(round(fractionalR))
+        roundedS = int(round(fractionalS))
+
+        qDifference = abs(roundedQ - fractionalQ)
+        rDifference = abs(roundedR - fractionalR)
+        sDifference = abs(roundedS - fractionalS)
+        if qDifference > rDifference and qDifference > sDifference:
+            roundedQ = -roundedR - roundedS
+        elif rDifference > sDifference:
+            roundedR = -roundedQ - roundedS
+        else:
+            roundedS = -roundedQ - roundedR
+
+        absoluteX = roundedQ
+        absoluteY = roundedR + (roundedQ - (roundedQ % 2)) // 2
 
         return astronomer.HexPosition(
             absoluteX=absoluteX,

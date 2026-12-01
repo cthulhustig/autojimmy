@@ -46,10 +46,10 @@ class ImportSectorDialog(gui.DialogEx):
         self.setLayout(dialogLayout)
         self.setFixedHeight(self.sizeHint().height())
 
-    def sector(self) -> typing.Optional[azathoth.EditableSector]:
+    def sector(self) -> typing.Optional[astronomer.Sector]:
         return self._sector
 
-    def worlds(self) -> typing.Optional[typing.Collection[azathoth.EditableWorld]]:
+    def worlds(self) -> typing.Optional[typing.Collection[astronomer.World]]:
         return self._worlds
 
     # NOTE: There is no saveSettings as settings are only saved when accept is triggered (i.e. not
@@ -431,7 +431,7 @@ class ImportSectorDialog(gui.DialogEx):
         rawTradeCodes = rawRemarks.tradeCodes() if rawRemarks else None
 
         rawTradeCodes = traveller.tradeCodeStrings(traveller.calculateTradeCodes(
-            uwp=survey.formatSystemUWPString(
+            uwp=survey.formatUWPString(
                 starport=rawUWP.starport(),
                 worldSize=rawUWP.worldSize(),
                 atmosphere=rawUWP.atmosphere(),

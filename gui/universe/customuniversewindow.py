@@ -25,18 +25,21 @@ from PyQt5 import QtCore, QtWidgets, QtGui
 #   - Sector editor (sector/subsector name etc)
 
 class CustomUniverseWindow(gui.WindowWidget):
+    class Mode(enum.IntEnum):
+        World = 0
+    DefaultMode = Mode.World
+
     class Actions(enum.StrEnum):
         Undo = 'undo'
         Redo = 'redo'
-
-        DeleteSector = 'delete'
-        ImportSector = 'import'
-        ExportSector = 'export'
 
     def __init__(self) -> None:
         super().__init__(
             title='Custom Universe',
             configSection='CustomUniverseWindow')
+
+        self._mode = CustomUniverseWindow.DefaultMode
+        self._modeToWidgetMap: typing.Dict[CustomUniverseWindow.Mode, QtWidgets.QWidget] = {}
 
         universe = astronomer.WorldManager.instance().universe()
         rules = app.Config.instance().value(option=app.ConfigOption.Rules)
@@ -48,10 +51,6 @@ class CustomUniverseWindow(gui.WindowWidget):
         taggingColours = app.Config.instance().value(option=app.ConfigOption.TaggingColours)
         app.Config.instance().configChanged.connect(self._appConfigChanged)
 
-        self._sectorTable = gui.SectorTable(universe=universe)
-        self._sectorTable.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
-        self._sectorTable.itemSelectionChanged.connect(self._sectorSelectionChanged)
-
         self._mapWidget = gui.MapWidgetEx(
             universe=universe,
             rules=rules,
@@ -62,30 +61,46 @@ class CustomUniverseWindow(gui.WindowWidget):
             worldTagging=worldTagging,
             taggingColours=taggingColours)
         self._mapWidget.setSelectionMode(gui.MapWidgetEx.SelectionMode.SingleSelection)
-        self._mapWidget.setSelectionCategory(gui.MapWidgetEx.SelectionCategory.SectorSelection)
+        self._mapWidget.setSelectionCategory(gui.MapWidgetEx.SelectionCategory.HexSelection)
         self._mapWidget.enableDeadSpaceSelection(True)
+        self._mapWidget.selectionChanged.connect(self._mapSelectionChanged)
         self._mapWidget.mapStyleChanged.connect(self._mapStyleChanged)
         self._mapWidget.mapOptionsChanged.connect(self._mapOptionsChanged)
         self._mapWidget.mapRenderingChanged.connect(self._mapRenderingChanged)
         self._mapWidget.mapAnimationChanged.connect(self._mapAnimationChanged)
-        self._mapWidget.selectionChanged.connect(self._mapSelectionChanged)
         self._mapWidget.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self._mapWidget.customContextMenuRequested.connect(self._mapShowContextMenu)
 
-        self._splitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
-        self._splitter.addWidget(self._sectorTable)
-        self._splitter.addWidget(self._mapWidget)
-        self._splitter.setStretchFactor(0, 1)
-        self._splitter.setStretchFactor(1, 100)
-
         windowLayout = QtWidgets.QVBoxLayout()
-        windowLayout.addWidget(self._splitter)
+        windowLayout.addWidget(self._mapWidget)
 
         self._actions: typing.Dict[CustomUniverseWindow.Actions, QtWidgets.QAction] = {}
         self._createActions()
 
         self.resize(640, 480)
         self.setLayout(windowLayout)
+
+        self._worldModeWidget = gui.WorldModeWidget(universe=universe)
+        self._worldModeWidget.commandExecuted.connect(self._syncActions)
+        self._modeToWidgetMap[CustomUniverseWindow.Mode.World] = self._worldModeWidget
+
+        self._modeControlsStack = QtWidgets.QStackedWidget()
+        self._modeControlsStack.addWidget(self._worldModeWidget)
+
+        self._scrollArea = gui.ScrollAreaEx()
+        self._scrollArea.setWidgetResizable(True)
+        self._scrollArea.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self._scrollArea.setWidget(self._modeControlsStack)
+
+        panelLayout = QtWidgets.QVBoxLayout()
+        panelLayout.setContentsMargins(0, 0, 0, 0)
+        panelLayout.addWidget(self._scrollArea)
+
+        self._modeControlsPanel = gui.SlideOutPanel(parent=self._mapWidget)
+        self._modeControlsPanel.setLayout(panelLayout)
+        self._modeControlsPanel.setOpen(True)
+
+        self._syncControls()
 
     def firstShowEvent(self, e: QtGui.QShowEvent) -> None:
         super().firstShowEvent(e)
@@ -97,32 +112,16 @@ class CustomUniverseWindow(gui.WindowWidget):
 
         storedValue = gui.safeLoadSetting(
             settings=self._settings,
-            key='SectorTableState',
-            type=QtCore.QByteArray)
-        if storedValue:
-            self._sectorTable.restoreState(storedValue)
-
-        storedValue = gui.safeLoadSetting(
-            settings=self._settings,
             key='MapWidgetState',
             type=QtCore.QByteArray)
         if storedValue:
             self._mapWidget.restoreState(storedValue)
 
-        storedValue = gui.safeLoadSetting(
-            settings=self._settings,
-            key='SplitterState',
-            type=QtCore.QByteArray)
-        if storedValue:
-            self._splitter.restoreState(storedValue)
-
         self._settings.endGroup()
 
     def saveSettings(self) -> None:
         self._settings.beginGroup(self._configSection)
-        self._settings.setValue('SectorTableState', self._sectorTable.saveState())
         self._settings.setValue('MapWidgetState', self._mapWidget.saveState())
-        self._settings.setValue('SplitterState', self._splitter.saveState())
         self._settings.endGroup()
 
         super().saveSettings()
@@ -140,38 +139,19 @@ class CustomUniverseWindow(gui.WindowWidget):
         self._actions[CustomUniverseWindow.Actions.Redo] = action
         self.addAction(action)
 
-        action = QtWidgets.QAction('Delete Sector', self)
-        action.triggered.connect(self._deleteSector)
-        action.setShortcut(QtGui.QKeySequence.StandardKey.Delete)
-        self._actions[CustomUniverseWindow.Actions.DeleteSector] = action
-        self.addAction(action)
+        self._syncActions()
 
-        action = QtWidgets.QAction('Import Sector', self)
-        action.triggered.connect(self._importSector)
-        # TODO: Use proper shortcut when I get passed hacky debug import
-        #action.setShortcut(QtGui.QKeySequence('Ctrl+I'))
-        action.setShortcut(QtGui.QKeySequence('Ctrl+V'))
-        self._actions[CustomUniverseWindow.Actions.ImportSector] = action
-        self.addAction(action)
-
-        action = QtWidgets.QAction('Export Sector', self)
-        action.triggered.connect(self._exportSector)
-        # TODO: Is there a more standard shortcut for export (import as well)
-        action.setShortcut(QtGui.QKeySequence('Ctrl+E'))
-        self._actions[CustomUniverseWindow.Actions.ExportSector] = action
-        self.addAction(action)
-
-        self._syncActionState()
-
-    def _syncActionState(self) -> None:
-        hasSelection = self._mapWidget.hasSelection()
-        hasSelectedSector = hasSelection and self._mapWidget.selectionCategory() is gui.MapWidgetEx.SelectionCategory.SectorSelection
-
+    def _syncActions(self) -> None:
         self._actions[CustomUniverseWindow.Actions.Undo].setEnabled(azathoth.UniverseEditor.instance().canUndo())
         self._actions[CustomUniverseWindow.Actions.Redo].setEnabled(azathoth.UniverseEditor.instance().canRedo())
 
-        self._actions[CustomUniverseWindow.Actions.ImportSector].setEnabled(hasSelectedSector)
-        self._actions[CustomUniverseWindow.Actions.ExportSector].setEnabled(hasSelectedSector)
+    def _syncControls(self) -> None:
+        modeWidget = self._modeToWidgetMap.get(self._mode)
+        if modeWidget is not None:
+            self._modeControlsStack.setCurrentWidget(modeWidget)
+            self._modeControlsPanel.setOpen(True)
+        else:
+            self._modeControlsPanel.setOpen(False)
 
     def _appConfigChanged(
             self,
@@ -181,8 +161,8 @@ class CustomUniverseWindow(gui.WindowWidget):
             ) -> None:
         if option is app.ConfigOption.Universe:
             universe = astronomer.WorldManager.instance().universe()
-            self._sectorTable.setUniverse(universe=universe)
             self._mapWidget.setUniverse(universe=universe)
+            self._worldModeWidget.setUniverse(universe=universe)
         elif option is app.ConfigOption.Rules:
             self._mapWidget.setRules(rules=newValue)
         elif option is app.ConfigOption.MapStyle:
@@ -198,16 +178,19 @@ class CustomUniverseWindow(gui.WindowWidget):
         elif option is app.ConfigOption.TaggingColours:
             self._mapWidget.setTaggingColours(colours=newValue)
 
-    def _sectorSelectionChanged(self) -> None:
-        newSector = self._sectorTable.currentSector()
-        newPos = newSector.position() if newSector else None
-        if newPos:
-            currentSelection = self._mapWidget.selectedSectors()
-            currentPos = currentSelection[0] if currentSelection else None
-            if currentPos != newPos:
-                self._mapWidget.selectSector(newPos)
-        else:
-            self._mapWidget.clearSelection()
+    def _mapSelectionChanged(
+            self,
+            ) -> None:
+        universe = astronomer.WorldManager.instance().universe()
+
+        if self._mode is CustomUniverseWindow.Mode.World:
+            selection = self._mapWidget.selectedHexes()
+            hex = selection[0] if selection else None
+            world = universe.worldByPosition(hex) if hex is not None else None
+            self._worldModeWidget.setWorld(world)
+
+        self._syncControls()
+        self._syncActions()
 
     def _mapStyleChanged(
             self,
@@ -241,20 +224,6 @@ class CustomUniverseWindow(gui.WindowWidget):
             option=app.ConfigOption.MapAnimations,
             value=animations)
 
-    def _mapSelectionChanged(self) -> None:
-        newSelection = self._mapWidget.selectedSectors()
-        newPos = newSelection[0] if newSelection else None
-        if newPos:
-            currentSector = self._sectorTable.currentSector()
-            currentPos = currentSector.position() if currentSector else None
-            if currentPos != newPos:
-                self._sectorTable.setCurrentSectorByPosition(newPos)
-                self._sectorTable.scrollToPosition(newPos)
-        else:
-            self._sectorTable.clearSelection()
-
-        self._syncActionState()
-
     def _mapShowContextMenu(
             self,
             pos: QtCore.QPoint
@@ -268,161 +237,15 @@ class CustomUniverseWindow(gui.WindowWidget):
 
         actions: typing.List[QtWidgets.QAction] = []
 
+        """
         action = QtWidgets.QAction('Export Sector....', self)
         action.triggered.connect(lambda: self._exportSector(sectorPos))
         actions.append(action)
+        """
 
         menu = QtWidgets.QMenu()
         menu.addActions(actions)
         menu.exec(QtGui.QCursor.pos())
-
-    def _deleteSector(self) -> None:
-        selection = self._mapWidget.selectedSectors()
-        sectorPos = None
-        if selection:
-            sectorPos = selection[0]
-        if not sectorPos:
-            return
-
-        try:
-            azathoth.UniverseEditor.instance().executeCommand(
-                command=azathoth.DeleteSectorCommand(
-                    universe=azathoth.UniverseEditor.instance().universe(),
-                    sectorPos=sectorPos))
-            self._syncActionState()
-        except Exception as ex:
-            message = 'An error occurred when deleting the sector.'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
-
-    def _importSector(self) -> None:
-        selection = self._mapWidget.selectedSectors()
-        sectorPos = None
-        if selection:
-            sectorPos = selection[0]
-        if not sectorPos:
-            return
-
-        universe = azathoth.UniverseEditor.instance().universe()
-
-        importDlg = gui.ImportSectorDialog(
-            milieu=universe.milieu(),
-            sectorPos=sectorPos,
-            parent=self)
-        if importDlg.exec() != QtWidgets.QDialog.DialogCode.Accepted:
-            return
-
-        newSector = importDlg.sector()
-        if not newSector:
-            message = 'Invalid sector.'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
-
-        try:
-            azathoth.UniverseEditor.instance().executeCommand(
-                command=azathoth.ImportSectorCommand(
-                    universe=universe,
-                    sector=newSector,
-                    worlds=importDlg.worlds()))
-            self._sectorTable.setCurrentSector(newSector)
-            self._syncActionState()
-        except Exception as ex:
-            message = 'An error occurred when importing the sector.'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
-
-    def _exportSector(
-            self,
-            sectorPos: astronomer.SectorPosition
-            ) -> None:
-        universe = azathoth.UniverseEditor.instance().universe()
-
-        try:
-            sector = universe.sectorByPosition(position=sectorPos)
-        except Exception as ex:
-            message = 'An error occurred when checking for sector existence'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
-
-        if not sector:
-            gui.MessageBoxEx.warning(
-                parent=self,
-                text='No sector at selected location',
-                exception=ex)
-            return
-
-        try:
-            rawMetadata, rawWorlds = astronomer.convertAstronomerSectorToRawSector(
-                astroUniverse=universe,
-                astroSectorPos=sectorPos)
-        except Exception as ex:
-            message = f'An error occurred when converting sector'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
-
-        # TODO: Prompt user for file names and file formats
-        # TODO: If file names are generated from sector name, need to sanitize it for invalid
-        # characters
-        encodedSectorName = common.encodeFileName(sector.name())
-        metadataFilePath = f'c:\\temp\\{encodedSectorName}.xml'
-        metadataFileFormat = survey.MetadataFormat.XML
-        sectorFilePath = f'c:\\temp\\{encodedSectorName}.sec'
-        sectorFileFormat = survey.SectorFormat.T5Column
-
-        # TODO: Need to display reported messages to the user
-        reporter = common.LoggingReporter(logLevel=logging.WARNING)
-
-        try:
-            content = survey.formatMetadata(
-                metadata=rawMetadata,
-                format=metadataFileFormat,
-                reporter=reporter)
-            with open(metadataFilePath, 'w', encoding='utf-8-sig') as file:
-                file.write(content)
-        except Exception as ex:
-            message = f'An error occurred when writing the sector metadata file'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
-
-        try:
-            content = survey.formatSector(
-                worlds=rawWorlds,
-                format=sectorFileFormat,
-                reporter=reporter)
-            with open(sectorFilePath, 'w', encoding='utf-8-sig') as file:
-                file.write(content)
-        except Exception as ex:
-            message = f'An error occurred when writing the sector file'
-            logging.critical(message, exc_info=ex)
-            gui.MessageBoxEx.critical(
-                parent=self,
-                text=message,
-                exception=ex)
-            return
 
     def _undo(self) -> None:
         if not azathoth.UniverseEditor.instance().canUndo():
@@ -430,7 +253,7 @@ class CustomUniverseWindow(gui.WindowWidget):
 
         try:
             azathoth.UniverseEditor.instance().undo()
-            self._syncActionState()
+            self._syncActions()
         except Exception as ex:
             message = 'An error occurred while performing undo.'
             logging.critical(message, exc_info=ex)
@@ -446,7 +269,7 @@ class CustomUniverseWindow(gui.WindowWidget):
 
         try:
             azathoth.UniverseEditor.instance().redo()
-            self._syncActionState()
+            self._syncActions()
         except Exception as ex:
             message = 'An error occurred while performing redo.'
             logging.critical(message, exc_info=ex)

@@ -8,7 +8,7 @@ import typing
 # - Ignores leading/trailing white space
 # - Doesn't match strings that are only white space
 # - Treats ? as a valid value for each attribute
-_CulturePattern = re.compile(r'^\s*(?:\[\s*(?:([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?]))?\s*\]|([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?]))\s*$')
+_CulturePattern = re.compile(r'^\s*(?=\s*(?:\[[^\[\]]*\]|[^\[\]]*)\s*$)(?=\s*(?:\[|[0-9A-Za-z?]))\[?\s*(?:([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?])([0-9A-Za-z?]))?\s*\]?\s*$')
 
 # NOTE: Use ordered set to hold valid strings as they may get listed in
 # error messages a validate* function fails
@@ -34,7 +34,7 @@ def _processParsedCode(
 
     return checkCode
 
-def parseSystemCultureString(
+def parseCultureString(
         culture: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Tuple[
@@ -71,18 +71,34 @@ def _processFormatCode(
 
     return checkCode
 
-def formatSystemCultureString(
+def formatCultureString(
         heterogeneity: typing.Optional[str],
         acceptance: typing.Optional[str],
         strangeness: typing.Optional[str],
         symbols: typing.Optional[str],
+        includeBrackets: bool = True,
         reporter: typing.Optional[common.Reporter] = None
         ) -> str:
-    return '[{heterogeneity}{acceptance}{strangeness}{symbols}]'.format(
+    string = '{heterogeneity}{acceptance}{strangeness}{symbols}'.format(
         heterogeneity=_processFormatCode(code=heterogeneity, allowed=_ValidHeterogeneityCodes, name='Heterogeneity', reporter=reporter),
         acceptance=_processFormatCode(code=acceptance, allowed=_ValidAcceptanceCodes, name='Acceptance', reporter=reporter),
         strangeness=_processFormatCode(code=strangeness, allowed=_ValidStrangenessCodes, name='Strangeness', reporter=reporter),
         symbols=_processFormatCode(code=symbols, allowed=_ValidSymbolsCodes, name='Symbols', reporter=reporter))
+    if includeBrackets:
+        string = '[' + string + ']'
+    return string
+
+def cultureHeterogeneityCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidHeterogeneityCodes)
+
+def cultureAcceptanceCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidAcceptanceCodes)
+
+def cultureStrangenessCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidStrangenessCodes)
+
+def cultureSymbolsCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidSymbolsCodes)
 
 def validateHeterogeneity(
         name: str,

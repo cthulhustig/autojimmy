@@ -187,7 +187,7 @@ def _tokeniseRemarks(string: str) -> typing.Generator[str, None, None]:
         # Add the in progress remark to the array
         yield remark
 
-def parseSystemRemarksString(
+def parseRemarksString(
         string: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Tuple[
@@ -401,7 +401,7 @@ def parseSystemRemarksString(
         researchStations if researchStations else None,
         unrecognisedRemarks if unrecognisedRemarks else None)
 
-def formatSystemRemarksString(
+def formatRemarksString(
         tradeCodes: typing.Optional[typing.Collection[str]],
         majorRaceHomeWorlds: typing.Optional[typing.Collection[typing.Tuple[
             str, # Sophont Name

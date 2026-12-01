@@ -127,7 +127,7 @@ class Culture(object):
 
     def string(self) -> str:
         if self._string is None:
-            self._string = survey.formatSystemCultureString(
+            self._string = survey.formatCultureString(
                 heterogeneity=self._valueMap.get(Culture.Element.Heterogeneity),
                 acceptance=self._valueMap.get(Culture.Element.Acceptance),
                 strangeness=self._valueMap.get(Culture.Element.Strangeness),
@@ -164,3 +164,12 @@ class Culture(object):
     def descriptionMap(element: Element) -> typing.Mapping[str, str]:
         return Culture._ValueDescriptionsMap[element]
 
+    @staticmethod
+    def fromString(string: str) -> Culture:
+        heterogeneity, acceptance, strangeness, symbols = \
+            survey.parseCultureString(string)
+        return Culture(
+            heterogeneity=heterogeneity,
+            acceptance=acceptance,
+            strangeness=strangeness,
+            symbols=symbols)

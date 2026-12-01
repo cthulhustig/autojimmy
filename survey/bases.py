@@ -38,7 +38,7 @@ _ValidBaseCodes = common.OrderedSet([
     'Z', # Zhodani Naval Military Base
 ])
 
-def parseSystemBasesString(
+def parseBasesString(
         string: str,
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.List[str]:
@@ -51,7 +51,7 @@ def parseSystemBasesString(
         bases.append(code)
     return bases
 
-def formatSystemBasesString(
+def formatBasesString(
         bases: typing.Iterable[str],
         reporter: typing.Optional[common.Reporter] = None
         ) -> str:
