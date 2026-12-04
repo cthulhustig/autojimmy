@@ -69,3 +69,15 @@ class Allegiance(astronomer.Entity):
 
     def borderStyle(self) -> typing.Optional[astronomer.LineStyle]:
         return self._borderStyle
+
+    def isEquivalentTo(self, other: Allegiance) -> bool:
+        return self._entityId == other._entityId and \
+            self._name == other._name and \
+            self._code == other._code and \
+            self._legacyCode == other._legacyCode and \
+            self._baseCode == other._baseCode and \
+            self._routeColour == other._routeColour and \
+            self._routeStyle == other._routeStyle and \
+            self._routeWidth == other._routeWidth and \
+            self._borderColour == other._borderColour and \
+            self._borderStyle == other._borderStyle

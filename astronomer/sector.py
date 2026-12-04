@@ -3,6 +3,9 @@ import common
 import survey
 import typing
 
+# TODO: This probably shouldn't be an entity as it's part of the
+# region rather than an independent thing that will be edited
+# separately.
 class SectorLabel(astronomer.Entity):
     def __init__(
             self,
@@ -49,6 +52,17 @@ class SectorLabel(astronomer.Entity):
     def wrap(self) -> bool:
         return self._wrap
 
+    def isEquivalentTo(self, other: typing.Any) -> bool:
+        if not isinstance(other, SectorLabel):
+            return False
+        return self._entityId == other._entityId and \
+            self._text == other._text and \
+            self._worldX == other._worldX and \
+            self._worldY == other._worldY and \
+            self._colour == other._colour and \
+            self._size == other._size and \
+            self._wrap == other._wrap
+
 class Sector(astronomer.Entity):
     def __init__(
             self,
@@ -85,16 +99,16 @@ class Sector(astronomer.Entity):
 
         self._position = position
         self._name = name
-        self._alternateNames = list(alternateNames) if alternateNames else []
+        self._alternateNames = tuple(alternateNames) if alternateNames else ()
         self._nameLanguages = dict(nameLanguages) if nameLanguages else {}
         self._abbreviation = abbreviation
         self._sectorLabel = sectorLabel
-        self._labels = list(labels) if labels else []
+        self._labels = tuple(labels) if labels else ()
         self._selected = selected
         self._tagging = tagging
         self._credits = credits
         self._source = source
-        self._products = list(products) if products else []
+        self._products = tuple(products) if products else ()
 
         self._subsectorCodeToNameMap = dict(subsectorNames) if subsectorNames else {}
 
@@ -155,6 +169,27 @@ class Sector(astronomer.Entity):
 
     def subsectorNames(self) -> typing.Collection[str]:
         return common.ConstCollectionRef(self._subsectorCodeToNameMap.values())
+
+    def isEquivalentTo(self, other: typing.Any) -> bool:
+        if not isinstance(other, Sector):
+            return False
+        return self._entityId == other._entityId and \
+            self._position == other._position and \
+            self._name == other._name and \
+            self._alternateNames == other._alternateNames and \
+            self._nameLanguages == other._nameLanguages and \
+            self._abbreviation == other._abbreviation and \
+            self._sectorLabel == other._sectorLabel and \
+            (len(self._labels) == len(other._labels) and \
+                all(self._labels[i].isEquivalentTo(other._labels[i]) for i in range(len(self._labels)))) and \
+            self._selected == other._selected and \
+            ((self._tagging is None) == (other._tagging is None) and \
+                ((self._tagging is None) or self._tagging.isEquivalentTo(other._tagging))) and \
+            self._credits == other._credits and \
+            ((self._source is None) == (other._source is None) and \
+                ((self._source is None) or self._source.isEquivalentTo(other._source))) and \
+            (len(self._products) == len(other._products) and \
+                all(self._products[i].isEquivalentTo(other._products[i]) for i in range(len(self._products))))
 
     @staticmethod
     def _validateSubsectorCode(

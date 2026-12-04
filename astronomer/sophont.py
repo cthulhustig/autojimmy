@@ -1,6 +1,7 @@
 import astronomer
 import common
 import survey
+import typing
 
 class Sophont(astronomer.Entity):
     def __init__(
@@ -28,3 +29,9 @@ class Sophont(astronomer.Entity):
 
     def isMajor(self) -> bool:
         return self._isMajor
+
+    def isEquivalentTo(self, other: Sophont) -> bool:
+        return self._entityId == other._entityId and \
+            self._name == other._name and \
+            self._code == other._code and \
+            self._isMajor == other._isMajor

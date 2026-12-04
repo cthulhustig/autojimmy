@@ -137,8 +137,20 @@ class Bases(object):
             ) -> None:
         common.validateCollection(name='elements', value=elements, elementType=BaseType, allowNone=True)
 
-        self._elements = list(elements) if elements else []
+        self._elements = tuple(elements) if elements else ()
         self._string = None
+
+    def __getitem__(self, index: int) -> BaseType:
+        return self._elements.__getitem__(index)
+
+    def __iter__(self) -> typing.Iterator[BaseType]:
+        return self._elements.__iter__()
+
+    def __next__(self) -> typing.Any:
+        return self._elements.__next__()
+
+    def __len__(self) -> int:
+        return self._elements.__len__()
 
     def elements(self) -> typing.Collection[BaseType]:
         return common.ConstCollectionRef(self._elements)
@@ -188,6 +200,9 @@ class Bases(object):
                 bases=[_BaseTypeToCodeMap[b] for b in self._elements])
         return self._string
 
+    def isEquivalentTo(self, other: Bases) -> bool:
+        return self._elements == other._elements
+
     @staticmethod
     def code(baseType: BaseType) -> str:
         return _BaseTypeToCodeMap[baseType]
@@ -200,14 +215,3 @@ class Bases(object):
     def descriptionMap() -> typing.Mapping[BaseType, str]:
         return _BaseTypeToDescriptionMap
 
-    def __getitem__(self, index: int) -> BaseType:
-        return self._elements.__getitem__(index)
-
-    def __iter__(self) -> typing.Iterator[BaseType]:
-        return self._elements.__iter__()
-
-    def __next__(self) -> typing.Any:
-        return self._elements.__next__()
-
-    def __len__(self) -> int:
-        return self._elements.__len__()

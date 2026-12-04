@@ -1,4 +1,5 @@
 import common
+import typing
 
 class Entity(object):
     def __init__(self, entityId: str) -> None:

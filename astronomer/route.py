@@ -53,3 +53,20 @@ class Route(astronomer.Entity):
 
     def width(self) -> typing.Optional[float]:
         return self._width
+
+    def isEquivalentTo(self, other: Route) -> bool:
+        # NOTE: When comparing allegiances the id is compared rather than using
+        # the objects isEquivalentTo as the allegiances are independent objects
+        # rather than being owned by this object and therefore it's parameters
+        # are not considered to be part of this object. Even if the parameters
+        # differ, as long as it's the same object at the database level then
+        # t's considered equivalent.
+        return self._entityId == other._entityId and \
+            self._startHex == other._startHex and \
+            self._endHex == other._endHex and \
+            ((self._allegiance is None) == (other._allegiance is None) and \
+                ((self._allegiance is None) or (self._allegiance.entityId() == other._allegiance.entityId()))) and \
+            self._routeType == other._routeType and \
+            self._style == other._style and \
+            self._colour == other._colour and \
+            self._width == other._width

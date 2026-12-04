@@ -101,6 +101,9 @@ class Star(object):
     def description(self, element: Element) -> str:
         return Star._ValueDescriptionsMap[element].get(self.code(element), 'Description Unavailable')
 
+    def isEquivalentTo(self, other: Star) -> bool:
+        return self._valueMap == other._valueMap
+
     @staticmethod
     def descriptionMap(element: Element) -> typing.Mapping[str, str]:
         return Star._ValueDescriptionsMap[element]
@@ -112,7 +115,7 @@ class Stellar(object):
             ) -> None:
         common.validateCollection(name='stars', value=stars, elementType=Star, allowNone=True)
 
-        self._stars = list(stars) if stars else []
+        self._stars = tuple(stars) if stars else ()
         self._string = None
 
     def isEmpty(self) -> bool:
@@ -129,3 +132,7 @@ class Stellar(object):
             self._string = survey.formatStellarString(
                 stars=[(s.code(Star.Element.LuminosityClass), s.code(Star.Element.SpectralClass), s.code(Star.Element.SpectralScale)) for s in self._stars])
         return self._string
+
+    def isEquivalentTo(self, other: Stellar) -> bool:
+        return (len(self._stars) == len(other._stars)) and \
+            all(self._stars[i].isEquivalentTo(other._stars[i]) for i in range(len(self._stars)))

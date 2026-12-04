@@ -22,7 +22,7 @@ class MapVector(astronomer.Entity):
         common.validateObject(name='layer', value=layer, objectType=VectorLayer)
         common.validateBool(name='closed', value=closed)
 
-        self._points = list(points)
+        self._points = tuple(points)
         self._layer = layer
         self._closed = closed
 
@@ -34,6 +34,12 @@ class MapVector(astronomer.Entity):
 
     def closed(self) -> bool:
         return self._closed
+
+    def isEquivalentTo(self, other: MapVector) -> bool:
+        return self._entityId == other._entityId and \
+            self._points == other._points and \
+            self._layer == other._layer and \
+            self._closed == other._closed
 
     @staticmethod
     def _validatePoint(

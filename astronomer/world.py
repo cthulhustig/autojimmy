@@ -5,38 +5,6 @@ import survey
 import traveller
 import typing
 
-class WorldReference(object):
-    def __init__(
-            self,
-            hexX: int,
-            hexY: int,
-            sectorAbbreviation: typing.Optional[str] = None # None means current system
-            ) -> None:
-        self._hexX = hexX
-        self._hexY = hexY
-        self._sectorAbbreviation = sectorAbbreviation
-        self._string = None
-
-    def hexX(self) -> int:
-        return self._hexX
-
-    def hexY(self) -> int:
-        return self._hexY
-
-    def sectorAbbreviation(self) -> typing.Optional[str]:
-        return self._sectorAbbreviation
-
-    def string(self) -> str:
-        if self._string is None:
-            if self._sectorAbbreviation is None:
-                self._string = survey.formatHexString(x=self._hexX, y=self._hexY)
-            else:
-                self._string = astronomer.formatSectorHex(
-                    sectorName=self._sectorAbbreviation,
-                    offsetX=self._hexX,
-                    offsetY=self._hexY)
-        return self._string
-
 class World(astronomer.Entity):
     def __init__(
             self,
@@ -56,8 +24,8 @@ class World(astronomer.Entity):
             tradeCodes: typing.Optional[typing.Collection[traveller.TradeCode]] = None,
             sophontPopulations: typing.Optional[typing.Collection[astronomer.SophontPopulation]] = None,
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
-            owningWorldRefs: typing.Optional[typing.Collection[WorldReference]] = None,
-            colonyWorldRefs: typing.Optional[typing.Collection[WorldReference]] = None,
+            owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
+            colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
             researchStations: typing.Optional[typing.Collection[str]] = None,
             customRemarks: typing.Optional[typing.Collection[str]] = None
             ) -> None:
@@ -78,8 +46,8 @@ class World(astronomer.Entity):
         common.validateCollection(name='tradeCodes', value=tradeCodes, elementType=traveller.TradeCode, allowNone=True)
         common.validateCollection(name='sophontPopulations', value=sophontPopulations, elementType=astronomer.SophontPopulation, allowNone=True)
         common.validateCollection(name='rulingAllegiances', value=rulingAllegiances, elementType=astronomer.Allegiance, allowNone=True)
-        common.validateCollection(name='owningWorldRefs', value=owningWorldRefs, elementType=WorldReference, allowNone=True)
-        common.validateCollection(name='colonyWorldRefs', value=colonyWorldRefs, elementType=WorldReference, allowNone=True)
+        common.validateCollection(name='owningWorldRefs', value=owningWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
+        common.validateCollection(name='colonyWorldRefs', value=colonyWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
         common.validateCollection(name='researchStations', value=researchStations, elementType=str, allowNone=True, validationFn=lambda n, i, v: survey.validateResearchStation(name=f'{n}[{i}]', value=v))
         common.validateCollection(name='customRemarks', value=customRemarks, elementType=str, allowNone=True)
 
@@ -96,10 +64,10 @@ class World(astronomer.Entity):
         self._pbg = pbg if pbg else astronomer.PBG()
         self._stellar = stellar if stellar else astronomer.Stellar()
         self._tradeCodes = common.OrderedSet(tradeCodes) if tradeCodes else common.OrderedSet()
-        self._sophontPopulationMap = {p.code(): p for p in sophontPopulations} if sophontPopulations else {}
-        self._rulingAllegiances = list(rulingAllegiances) if rulingAllegiances else []
-        self._owningWorldRefs = list(owningWorldRefs) if owningWorldRefs else []
-        self._colonyWorldRefs = list(colonyWorldRefs) if colonyWorldRefs else []
+        self._sophontPopulations = tuple(sophontPopulations) if sophontPopulations else ()
+        self._rulingAllegiances = tuple(rulingAllegiances) if rulingAllegiances else ()
+        self._owningWorldRefs = tuple(owningWorldRefs) if owningWorldRefs else ()
+        self._colonyWorldRefs = tuple(colonyWorldRefs) if colonyWorldRefs else ()
         self._researchStations = common.OrderedSet(researchStations) if researchStations else common.OrderedSet()
         self._customRemarks = common.OrderedSet(customRemarks) if customRemarks else common.OrderedSet()
 
@@ -268,14 +236,17 @@ class World(astronomer.Entity):
         return tradeCode in self._tradeCodes
 
     def sophontPopulations(self) -> typing.Sequence[astronomer.SophontPopulation]:
-        return common.ConstSequenceRef(self._sophontPopulationMap.values())
+        return common.ConstSequenceRef(self._sophontPopulations)
 
     def hasSophont(self, code: str) -> bool:
-        return code in self._sophontPopulationMap
+        for population in self._sophontPopulations:
+            if code == population.code():
+                return True
+        return False
 
     # NOTE: This includes die back sophonts
     def sophontCount(self) -> int:
-        return len(self._sophontPopulationMap)
+        return len(self._sophontPopulations)
 
     def rulingAllegiances(self) -> typing.Sequence[astronomer.Allegiance]:
         return common.ConstSequenceRef(self._rulingAllegiances)
@@ -283,13 +254,13 @@ class World(astronomer.Entity):
     def ownerCount(self) -> int:
         return len(self._owningWorldRefs)
 
-    def ownerWorldReferences(self) -> typing.Sequence[WorldReference]:
+    def ownerWorldReferences(self) -> typing.Sequence[astronomer.WorldReference]:
         return common.ConstSequenceRef(self._owningWorldRefs)
 
     def colonyCount(self) -> int:
         return len(self._colonyWorldRefs)
 
-    def colonyWorldReferences(self) -> typing.Sequence[WorldReference]:
+    def colonyWorldReferences(self) -> typing.Sequence[astronomer.WorldReference]:
         return common.ConstSequenceRef(self._colonyWorldRefs)
 
     def researchStations(self) -> typing.Sequence[str]:
@@ -324,7 +295,7 @@ class World(astronomer.Entity):
             tradeCodes.append(traveller.tradeCodeString(tradeCode))
         tradeCodes.sort()
 
-        for population in self._sophontPopulationMap.values():
+        for population in self._sophontPopulations:
             # NOTE: Home world and die back checks are intentionally separate so
             # that a sophonts home world can be marked as die back if they user
             # wants. If it is marked as die back, any population other than None
@@ -374,12 +345,35 @@ class World(astronomer.Entity):
         return self._hex.parsecsTo(
             dest.hex() if isinstance(dest, World) else dest)
 
-    # Prevent deep and shallow copies of world objects some code
-    # (specifically the jump route calculations) expect there to
-    # only be one instance of a world (as they compare world
-    # objects to see if they are the same instance)
-    def __deepcopy__(self, el):
-        assert 1 == 0, 'Deep copying World objects will lead to bugs'
-
-    def __copy__(self):
-        assert 1 == 0, 'Copying World objects will lead to bugs'
+    def isEquivalentTo(self, other: World) -> bool:
+        # NOTE: When comparing allegiances the id is compared rather than using
+        # the objects isEquivalentTo as the allegiances are independent objects
+        # rather than being owned by this object and therefore it's parameters
+        # are not considered to be part of this object. Even if the parameters
+        # differ, as long as it's the same object at the database level then
+        # t's considered equivalent.
+        return self._entityId == other._entityId and \
+            self._hex == other._hex and \
+            self._name == other._name and \
+            ((self._allegiance is None) == (other._allegiance is None) and \
+                ((self._allegiance is None) or (self._allegiance.entityId() == other._allegiance.entityId()))) and \
+            self._zone == other._zone and \
+            self._uwp.isEquivalentTo(other._uwp) and \
+            self._economics.isEquivalentTo(other._economics) and \
+            self._culture.isEquivalentTo(other._culture) and \
+            self._nobilities.isEquivalentTo(other._nobilities) and \
+            self._bases.isEquivalentTo(other._bases) and \
+            self._systemWorlds == other._systemWorlds and \
+            self._pbg.isEquivalentTo(other._pbg) and \
+            self._stellar.isEquivalentTo(other._stellar) and \
+            self._tradeCodes == other._tradeCodes and \
+            (len(self._sophontPopulations) == len(other._sophontPopulations) and \
+                all(self._sophontPopulations[i].isEquivalentTo(other._sophontPopulations[i]) for i in range(len(self._sophontPopulations)))) and \
+            (len(self._rulingAllegiances) == len(other._rulingAllegiances) and \
+                all(self._rulingAllegiances[i].entityId() == other._rulingAllegiances[i].entityId() for i in range(len(self._rulingAllegiances)))) and \
+            (len(self._owningWorldRefs) == len(other._owningWorldRefs) and \
+                all(self._owningWorldRefs[i].isEquivalentTo(other._owningWorldRefs[i]) for i in range(len(self._owningWorldRefs)))) and \
+            (len(self._colonyWorldRefs) == len(other._colonyWorldRefs) and \
+                all(self._colonyWorldRefs[i].isEquivalentTo(other._colonyWorldRefs[i]) for i in range(len(self._colonyWorldRefs)))) and \
+            self._researchStations == other._researchStations and \
+            self._customRemarks == other._customRemarks

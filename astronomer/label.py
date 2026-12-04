@@ -68,3 +68,14 @@ class MapLabel(astronomer.Entity):
 
     def rotation(self) -> typing.Optional[float]:
         return self._rotation
+
+    def isEquivalentTo(self, other: MapLabel) -> bool:
+        return self._entityId == other._entityId and \
+            self._text == other._text and \
+            self._worldX == other._worldX and \
+            self._worldY == other._worldY and \
+            self._layer == other._layer and \
+            self._alignment == other._alignment and \
+            self._colour == other._colour and \
+            self._size == other._size and \
+            self._rotation == other._rotation

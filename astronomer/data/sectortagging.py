@@ -8,7 +8,7 @@ class SectorTagging(object):
             ) -> None:
         common.validateCollection(name='tags', value=tags, elementType=str, allowNone=True)
 
-        self._tags = list(tags) if tags else []
+        self._tags = tuple(tags) if tags else ()
         self._lowerCaseTags = None
 
     def tags(self) -> typing.Collection[str]:
@@ -43,3 +43,6 @@ class SectorTagging(object):
         if self._lowerCaseTags is None:
             self._lowerCaseTags = common.OrderedSet(tag.lower() for tag in self._tags)
         return 'apocryphal' in self._lowerCaseTags
+
+    def isEquivalentTo(self, other: SectorTagging) -> bool:
+        return self._tags == other._tags

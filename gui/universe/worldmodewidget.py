@@ -414,9 +414,6 @@ class WorldModeWidget(QtWidgets.QWidget):
         # AutoCompleteComboBox)
         self._isUpdatingWorld = True
         try:
-            # TODO: When selecting a world it's causing modify events when nothing is
-            # is being changed
-
             if hasWorld:
                 self._nameEdit.setText(self._world.name())
                 self._allegianceComboBox.setCurrentByUserData(self._world.allegiance())
@@ -478,6 +475,9 @@ class WorldModeWidget(QtWidgets.QWidget):
                 rulingAllegiances=self._world.rulingAllegiances(),
                 owningWorldRefs=self._world.ownerWorldReferences(),
                 colonyWorldRefs=self._world.colonyWorldReferences())
+
+            if self._world.isEquivalentTo(modifiedWorld):
+                return # The world hasn't changed so nothing to do
 
             azathoth.UniverseEditor.instance().executeCommand(
                 command=azathoth.ModifyWorldCommand(

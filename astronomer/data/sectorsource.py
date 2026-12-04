@@ -30,3 +30,9 @@ class SectorSource(object):
 
     def reference(self) -> typing.Optional[str]:
         return self._reference
+
+    def isEquivalentTo(self, other: SectorSource) -> bool:
+        return self._publication == other._publication and \
+            self._author == other._author and \
+            self._publisher == other._publisher and \
+            self._reference == other._reference

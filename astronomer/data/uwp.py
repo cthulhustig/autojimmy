@@ -375,6 +375,9 @@ class UWP(object):
     def isUnknown(self) -> bool:
         return len(self._valueMap) == 0
 
+    def isEquivalentTo(self, other: UWP) -> bool:
+        return self._valueMap == other._valueMap
+
     @staticmethod
     def descriptionMap(element: Element) -> typing.Mapping[str, str]:
         return UWP._ValueDescriptionsMap[element]

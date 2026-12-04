@@ -52,8 +52,20 @@ class Nobilities(object):
             ) -> None:
         common.validateCollection(name='elements', value=elements, elementType=NobilityType, allowNone=True)
 
-        self._elements = list(elements) if elements else []
+        self._elements = tuple(elements) if elements else ()
         self._string = None
+
+    def __getitem__(self, index: int) -> NobilityType:
+        return self._elements.__getitem__(index)
+
+    def __iter__(self) -> typing.Iterator[NobilityType]:
+        return self._elements.__iter__()
+
+    def __next__(self) -> typing.Any:
+        return self._elements.__next__()
+
+    def __len__(self) -> int:
+        return self._elements.__len__()
 
     def elements(self) -> typing.Collection[NobilityType]:
         return common.ConstCollectionRef(self._elements)
@@ -70,6 +82,9 @@ class Nobilities(object):
                 nobilities=[_NobilityTypeToCodeMap[n] for n in self._elements])
         return self._string
 
+    def isEquivalentTo(self, other: Nobilities) -> bool:
+        return self._elements == other._elements
+
     @staticmethod
     def code(nobilityType: NobilityType) -> str:
         return _NobilityTypeToCodeMap[nobilityType]
@@ -81,15 +96,3 @@ class Nobilities(object):
     @staticmethod
     def descriptionMap() -> typing.Mapping[NobilityType, str]:
         return _NobilityTypeToDescriptionMap
-
-    def __getitem__(self, index: int) -> NobilityType:
-        return self._elements.__getitem__(index)
-
-    def __iter__(self) -> typing.Iterator[NobilityType]:
-        return self._elements.__iter__()
-
-    def __next__(self) -> typing.Any:
-        return self._elements.__next__()
-
-    def __len__(self) -> int:
-        return self._elements.__len__()

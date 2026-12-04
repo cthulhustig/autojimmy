@@ -3,6 +3,9 @@ import common
 import survey
 import typing
 
+# TODO: This probably shouldn't be an entity as it's part of the
+# region rather than an independent thing that will be edited
+# separately.
 class RegionLabel(astronomer.Entity):
     def __init__(
             self,
@@ -42,6 +45,16 @@ class RegionLabel(astronomer.Entity):
     def wrap(self) -> bool:
         return self._wrap
 
+    def isEquivalentTo(self, other: typing.Any) -> bool:
+        if not isinstance(other, RegionLabel):
+            return False
+        return self._entityId == other._entityId and \
+            self._worldX == other._worldX and \
+            self._worldY == other._worldY and \
+            self._text == other._text and \
+            self._show == other._show and \
+            self._wrap == other._wrap
+
 class Region(astronomer.Entity):
     def __init__(
             self,
@@ -56,13 +69,13 @@ class Region(astronomer.Entity):
         survey.validateHtmlColour(name='colour', value=colour, allowNone=True)
         common.validateCollection(name='labels', value=labels, elementType=RegionLabel, allowEmpty=True, allowNone=True)
 
-        self._hexes = list(hexes)
+        self._hexes = tuple(hexes)
         self._colour = colour
-        self._labels = list(labels) if labels is not None else None
+        self._labels = tuple(labels) if labels is not None else None
         self._outline: typing.Optional[typing.List[typing.Tuple[float, float]]] = None
         self._outlines: typing.Optional[typing.List[typing.Tuple[float, float]]] = None
 
-    def hexes(self) -> typing.Iterable[astronomer.HexPosition]:
+    def hexes(self) -> typing.Sequence[astronomer.HexPosition]:
         return self._hexes
 
     def colour(self) -> typing.Optional[str]:
@@ -71,7 +84,7 @@ class Region(astronomer.Entity):
     def labels(self) -> typing.Optional[typing.Collection[RegionLabel]]:
         return common.ConstCollectionRef(self._labels) if self._labels is not None else None
 
-    def worldPath(self) -> typing.Iterable[typing.Tuple[float, float]]:
+    def worldPath(self) -> typing.Sequence[typing.Tuple[float, float]]:
         if self._outline is not None:
             return common.ConstSequenceRef(self._outline)
 
@@ -103,3 +116,10 @@ class Region(astronomer.Entity):
                 self._outlines.append(astronomer.regionHexPathToWorldSpaceOutline(hole))
 
         return self._outlines
+
+    def isEquivalentTo(self, other: Region) -> bool:
+        return self._entityId == other._entityId and \
+            self._hexes == other._hexes and \
+            self._colour == other._colour and \
+            ((self._labels is None) == (other._labels is None) and \
+                ((self._labels is None) or (len(self._labels) == len(other._labels) and all(self._labels[i].isEquivalentTo(other._labels[i]) for i in range(len(self._labels))))))
