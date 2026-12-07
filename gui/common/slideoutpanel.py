@@ -90,21 +90,13 @@ class SlideOutPanel(QtWidgets.QFrame):
             self,
             parent: QtWidgets.QWidget,
             direction: QtCore.Qt.Edge = QtCore.Qt.Edge.LeftEdge):
-        if direction not in (
-            QtCore.Qt.Edge.LeftEdge,
-            QtCore.Qt.Edge.RightEdge,
-            QtCore.Qt.Edge.TopEdge,
-            QtCore.Qt.Edge.BottomEdge
-        ):
+        if direction not in (QtCore.Qt.Edge.LeftEdge, QtCore.Qt.Edge.RightEdge, QtCore.Qt.Edge.TopEdge, QtCore.Qt.Edge.BottomEdge):
             raise ValueError(f'Unsupported slide-out direction: {direction}')
 
         super().__init__(parent)
 
         self._direction = direction
-        self._horizontal = direction in (
-            QtCore.Qt.Edge.LeftEdge,
-            QtCore.Qt.Edge.RightEdge
-        )
+        self._horizontal = direction in (QtCore.Qt.Edge.LeftEdge, QtCore.Qt.Edge.RightEdge)
         self._size = 0
         self._minSize = 0
         self._maxSize = self._parentSize()
@@ -122,16 +114,19 @@ class SlideOutPanel(QtWidgets.QFrame):
         self._resizeHandle = _ResizeHandle(self, direction)
         self._resizeHandle.resized.connect(self._setPanelSize)
 
-        self._animation = QtCore.QPropertyAnimation(
-            self,
-            b'geometry',
-            self
-        )
+        self._animation = QtCore.QPropertyAnimation(self, b'geometry', self)
         self._animation.setDuration(200)
         self._animation.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
         self._animation.finished.connect(self._animationFinished)
 
         self.setGeometry(self._geometryForSize(self._size, open=False))
+
+        # Don't pass menu events on to the parent as the contents of the
+        # slide out window should be treated as a separate window. This
+        # prevents the parent being notified if the user clicks on an
+        # area of the slide out window that doesn't contain a control with
+        # it's own context menu handling.
+        self.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.PreventContextMenu)
 
         parent.installEventFilter(self)
         self.installEventFilter(self)

@@ -5,6 +5,7 @@ import common
 import gui
 import logging
 import survey
+import traveller
 import typing
 from PyQt5 import QtCore, QtWidgets, QtGui
 
@@ -237,6 +238,70 @@ class _CultureStringModel(gui.ElementStringModelInterface):
             return None
         return common.ConstSequenceRef(validChars)
 
+class _PBGStringModel(gui.ElementStringModelInterface):
+    _ElementNames = (
+        (astronomer.PBG.Element.PopulationMultiplier, 'Population Multiplier'),
+        (astronomer.PBG.Element.PlanetoidBelts, 'Planetoid Belts'),
+        (astronomer.PBG.Element.GasGiants, 'Gas Giants'))
+
+    # This dictionary MUST be kept in index order
+    _ElementToIndex = collections.OrderedDict([
+        ('Population Multiplier', 0),
+        ('Planetoid Belts', 1),
+        ('Gas Giants', 2)])
+
+    _ElementToValidCodes = {
+        'Population Multiplier': survey.pbgPopulationMultiplierCodes(),
+        'Planetoid Belts': survey.pbgPlanetoidBeltsCodes(),
+        'Gas Giants': survey.pbgGasGiantsCodes()}
+
+    _IndexToValidChars = {
+        0: survey.pbgPopulationMultiplierCodes(),
+        1: survey.pbgPlanetoidBeltsCodes(),
+        2: survey.pbgGasGiantsCodes()}
+
+    _ElementToAstroEnum = {
+        'Population Multiplier': astronomer.PBG.Element.PopulationMultiplier,
+        'Planetoid Belts': astronomer.PBG.Element.PlanetoidBelts,
+        'Gas Giants': astronomer.PBG.Element.GasGiants}
+
+    def pattern(self) -> str:
+        return '???'
+
+    def elements(self) -> typing.Sequence[str]:
+        return common.ConstSequenceRef(_PBGStringModel._ElementToIndex.keys())
+
+    def elementCodes(self, element: str) -> typing.Sequence[str]:
+        return common.ConstSequenceRef(_PBGStringModel._ElementToValidCodes.get(element))
+
+    def codeDescription(self, element: str, code: str) -> typing.Optional[str]:
+        astroEnum = _PBGStringModel._ElementToAstroEnum.get(element)
+        if not astroEnum:
+            return None
+        elementDescriptions = astronomer.PBG.descriptionMap(element=astroEnum)
+        return elementDescriptions.get(code)
+
+    def formatString(self, elementCodes: typing.Mapping[str, str]) -> str:
+        values = [elementCodes.get(element) for element in _PBGStringModel._ElementToIndex.keys()]
+        return survey.formatPBGString(*values)
+
+    def sanitizeString(self, string: str) -> str:
+        return survey.formatPBGString(*survey.parsePBGString(string))
+
+    def extractElement(self, element: str, string: str) -> typing.Optional[str]:
+        index = _PBGStringModel._ElementToIndex.get(element)
+        if index is None:
+            return None
+        if index >= len(string):
+            return None
+        return string[index]
+
+    def indexToValidChars(self, index) -> typing.Optional[str]:
+        validChars = _PBGStringModel._IndexToValidChars.get(index)
+        if validChars is None:
+            return None
+        return common.ConstSequenceRef(validChars)
+
 class _ElementEditWidget(QtWidgets.QWidget):
     stringEdited = QtCore.pyqtSignal(str)
     expandToggled = QtCore.pyqtSignal(bool)
@@ -249,7 +314,7 @@ class _ElementEditWidget(QtWidgets.QWidget):
         super().__init__(parent)
 
         self._lineEdit = gui.ElementStringLineEdit(model=model)
-        self._lineEdit.textEdited.connect(self.stringEdited)
+        self._lineEdit.textEdited.connect(self._handleTextEdited)
 
         self._expandButton = gui.ToolButtonEx()
         self._expandButton.setCheckable(True)
@@ -279,6 +344,9 @@ class _ElementEditWidget(QtWidgets.QWidget):
 
         self._expandButton.setChecked(expanded)
 
+    def clear(self) -> None:
+        self._lineEdit.clear()
+
     def _updateExpandButton(self) -> None:
         expand = self._expandButton.isChecked()
 
@@ -289,6 +357,13 @@ class _ElementEditWidget(QtWidgets.QWidget):
             action='Hide' if expand else 'Show'))
 
         self.expandToggled.emit(expand)
+
+    def _handleTextEdited(self, text: str) -> None:
+        # NOTE: Ignore the passed in text and retrieve the current text from
+        # the line edit as the text that is passed in may be missing placeholder
+        # characters (for example if delete bas been used to delete the last
+        # character)
+        self.stringEdited.emit(self._lineEdit.text())
 
     def _handleExpandToggled(self) -> None:
         self._updateExpandButton()
@@ -308,53 +383,18 @@ class WorldModeWidget(QtWidgets.QWidget):
         self._world: typing.Optional[astronomer.World] = None
         self._isUpdatingWorld = False
 
-        self._nameEdit = gui.LineEditEx()
-        self._nameEdit.enableDelayedTextEdited()
-        self._nameEdit.delayedTextEdited.connect(self._modifyWorld)
-
-        self._allegianceComboBox = gui.AutoCompleteComboBox(allowNone=True)
-        allegiances = sorted(
-            self._universe.allegiances(),
-            key=lambda a: a.name())
-        for allegiance in allegiances:
-            self._allegianceComboBox.addItem(allegiance.name(), allegiance)
-        self._allegianceComboBox.currentIndexChanged.connect(self._modifyWorld)
-
-        self._zoneComboBox = gui.AutoCompleteComboBox(allowNone=True)
-        for zone in astronomer.ZoneType:
-            self._zoneComboBox.addItem(astronomer.zoneTypeDescription(zone), zone)
-        self._zoneComboBox.currentIndexChanged.connect(self._modifyWorld)
-
-        self._initUWPControls()
-
-        self._economicsWidget = gui.ElementStringEditWidget(model=_EconomicsStringModel())
-        self._economicsWidget.stringEdited.connect(self._modifyWorld)
-
-        self._cultureWidget = gui.ElementStringEditWidget(model=_CultureStringModel())
-        self._cultureWidget.stringEdited.connect(self._modifyWorld)
-
-        self._nobilitiesWidget = gui.EnumListEditWidget(
-            type=astronomer.NobilityType,
-            textMap=astronomer.Nobilities.descriptionMap())
-        self._nobilitiesWidget.enumsEdited.connect(self._modifyWorld)
-
-        self._basesWidget = gui.EnumListEditWidget(
-            type=astronomer.BaseType,
-            textMap=astronomer.Bases.descriptionMap())
-        self._basesWidget.enumsEdited.connect(self._modifyWorld)
-
         layout = gui.FormLayoutEx()
-        layout.addRow('Name:', self._nameEdit)
-        layout.addRow('Allegiance:', self._allegianceComboBox)
-        layout.addRow('Zone:', self._zoneComboBox)
-        layout.addRow('UWP:', self._uwpEditWidget)
-        self._uwpElementWidgetIndex = layout.rowCount()
-        layout.addWidget(self._uwpElementsWidget)
-        layout.setRowVisibility(self._uwpElementWidgetIndex, self._uwpEditWidget.expanded())
-        layout.addRow('Economics:', self._economicsWidget)
-        layout.addRow('Culture:', self._cultureWidget)
-        layout.addRow('Nobilities:', self._nobilitiesWidget)
-        layout.addRow('Bases:', self._basesWidget)
+        self._initNameControls(layout)
+        self._initAllegianceControls(layout)
+        self._initZoneControls(layout)
+        self._initUWPControls(layout)
+        self._initEconomicsControls(layout)
+        self._initCultureControls(layout)
+        self._initPBGControls(layout)
+        self._initSystemWorldsControls(layout)
+        self._initNobilitiesControls(layout)
+        self._initBasesControls(layout)
+        self._initTradeCodeControls(layout)
 
         self.setLayout(layout)
 
@@ -380,7 +420,33 @@ class WorldModeWidget(QtWidgets.QWidget):
         self._world = world
         self._syncControlsToWorld()
 
-    def _initUWPControls(self) -> None:
+    def _initNameControls(self, layout: gui.FormLayoutEx) -> None:
+        self._nameEdit = gui.LineEditEx()
+        self._nameEdit.enableDelayedTextEdited()
+        self._nameEdit.delayedTextEdited.connect(self._modifyWorld)
+
+        layout.addRow('Name:', self._nameEdit)
+
+    def _initAllegianceControls(self, layout: gui.FormLayoutEx) -> None:
+        self._allegianceComboBox = gui.AutoCompleteComboBox(allowNone=True)
+        allegiances = sorted(
+            self._universe.allegiances(),
+            key=lambda a: a.name())
+        for allegiance in allegiances:
+            self._allegianceComboBox.addItem(allegiance.name(), allegiance)
+        self._allegianceComboBox.currentIndexChanged.connect(self._modifyWorld)
+
+        layout.addRow('Allegiance:', self._allegianceComboBox)
+
+    def _initZoneControls(self, layout: gui.FormLayoutEx) -> None:
+        self._zoneComboBox = gui.AutoCompleteComboBox(allowNone=True)
+        for zone in astronomer.ZoneType:
+            self._zoneComboBox.addItem(astronomer.zoneTypeDescription(zone), zone)
+        self._zoneComboBox.currentIndexChanged.connect(self._modifyWorld)
+
+        layout.addRow('Zone:', self._zoneComboBox)
+
+    def _initUWPControls(self, layout: gui.FormLayoutEx) -> None:
         model = _UWPStringModel()
 
         self._uwpEditWidget = _ElementEditWidget(model=model)
@@ -389,6 +455,87 @@ class WorldModeWidget(QtWidgets.QWidget):
 
         self._uwpElementsWidget = gui.ElementStringWidget(model=model)
         self._uwpElementsWidget.stringEdited.connect(self._handleUWPStringChanged)
+
+        layout.addRow('UWP:', self._uwpEditWidget)
+        self._uwpElementWidgetIndex = layout.rowCount()
+        layout.addWidget(self._uwpElementsWidget)
+        layout.setRowVisibility(self._uwpElementWidgetIndex, self._uwpEditWidget.expanded())
+
+    def _initEconomicsControls(self, layout: gui.FormLayoutEx) -> None:
+        model = _EconomicsStringModel()
+
+        self._economicsEditWidget = _ElementEditWidget(model=model)
+        self._economicsEditWidget.stringEdited.connect(self._handleEconomicsStringChanged)
+        self._economicsEditWidget.expandToggled.connect(self._handleEconomicsExpandToggled)
+
+        self._economicsElementsWidget = gui.ElementStringWidget(model=model)
+        self._economicsElementsWidget.stringEdited.connect(self._handleEconomicsStringChanged)
+
+        layout.addRow('Economics:', self._economicsEditWidget)
+        self._economicsElementWidgetIndex = layout.rowCount()
+        layout.addWidget(self._economicsElementsWidget)
+        layout.setRowVisibility(self._economicsElementWidgetIndex, self._economicsEditWidget.expanded())
+
+    def _initCultureControls(self, layout: gui.FormLayoutEx) -> None:
+        model = _EconomicsStringModel()
+
+        self._cultureEditWidget = _ElementEditWidget(model=model)
+        self._cultureEditWidget.stringEdited.connect(self._handleCultureStringChanged)
+        self._cultureEditWidget.expandToggled.connect(self._handleCultureExpandToggled)
+
+        self._cultureElementsWidget = gui.ElementStringWidget(model=model)
+        self._cultureElementsWidget.stringEdited.connect(self._handleCultureStringChanged)
+
+        layout.addRow('Culture:', self._cultureEditWidget)
+        self._cultureElementWidgetIndex = layout.rowCount()
+        layout.addWidget(self._cultureElementsWidget)
+        layout.setRowVisibility(self._cultureElementWidgetIndex, self._cultureEditWidget.expanded())
+
+    def _initNobilitiesControls(self, layout: gui.FormLayoutEx) -> None:
+        self._nobilitiesChipList = gui.EnumChipList(
+            enumType=astronomer.NobilityType,
+            textMapping=astronomer.Nobilities.descriptionMap())
+        self._nobilitiesChipList.chipsEdited.connect(self._modifyWorld)
+
+        layout.addRow('Nobilities:', self._nobilitiesChipList)
+
+    def _initBasesControls(self, layout: gui.FormLayoutEx) -> None:
+        self._basesChipList = gui.EnumChipList(
+            enumType=astronomer.BaseType,
+            textMapping=astronomer.Bases.descriptionMap())
+        self._basesChipList.chipsEdited.connect(self._modifyWorld)
+
+        layout.addRow('Bases:', self._basesChipList)
+
+    def _initPBGControls(self, layout: gui.FormLayoutEx) -> None:
+        model = _PBGStringModel()
+
+        self._pbgEditWidget = _ElementEditWidget(model=model)
+        self._pbgEditWidget.stringEdited.connect(self._handlePBGStringChanged)
+        self._pbgEditWidget.expandToggled.connect(self._handlePBGExpandToggled)
+
+        self._pbgElementsWidget = gui.ElementStringWidget(model=model)
+        self._pbgElementsWidget.stringEdited.connect(self._handlePBGStringChanged)
+
+        layout.addRow('PBG:', self._pbgEditWidget)
+        self._pbgElementWidgetIndex = layout.rowCount()
+        layout.addWidget(self._pbgElementsWidget)
+        layout.setRowVisibility(self._pbgElementWidgetIndex, self._pbgEditWidget.expanded())
+
+    def _initSystemWorldsControls(self, layout: gui.FormLayoutEx) -> None:
+        self._systemWorldSpinBox = gui.NullableSpinBox()
+        self._systemWorldSpinBox.setMinimum(0)
+        self._systemWorldSpinBox.textChanged.connect(self._modifyWorld)
+
+        layout.addRow('System Worlds:', self._systemWorldSpinBox)
+
+    def _initTradeCodeControls(self, layout: gui.FormLayoutEx) -> None:
+        self._tradeCodesChipList = gui.EnumChipList(
+            enumType=traveller.TradeCode,
+            textMapping=traveller.tradeCodeNameMap())
+        self._tradeCodesChipList.chipsEdited.connect(self._modifyWorld)
+
+        layout.addRow('Trade Codes:', self._tradeCodesChipList)
 
     def _handleUWPStringChanged(self, string: str) -> None:
         self._uwpEditWidget.setString(string)
@@ -399,6 +546,36 @@ class WorldModeWidget(QtWidgets.QWidget):
         layout = self.layout()
         if isinstance(layout, gui.FormLayoutEx):
             layout.setRowVisibility(self._uwpElementWidgetIndex, expand)
+
+    def _handleEconomicsStringChanged(self, string: str) -> None:
+        self._economicsEditWidget.setString(string)
+        self._economicsElementsWidget.setString(string)
+        self._modifyWorld()
+
+    def _handleEconomicsExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._economicsElementWidgetIndex, expand)
+
+    def _handleCultureStringChanged(self, string: str) -> None:
+        self._cultureEditWidget.setString(string)
+        self._cultureElementsWidget.setString(string)
+        self._modifyWorld()
+
+    def _handleCultureExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._cultureElementWidgetIndex, expand)
+
+    def _handlePBGStringChanged(self, string: str) -> None:
+        self._pbgEditWidget.setString(string)
+        self._pbgElementsWidget.setString(string)
+        self._modifyWorld()
+
+    def _handlePBGExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._pbgElementWidgetIndex, expand)
 
     # TODO: Update items in allegiance combo box is allegiances change
     # - This includes military rule allegiances not just the main system allegiance
@@ -420,31 +597,53 @@ class WorldModeWidget(QtWidgets.QWidget):
                 self._zoneComboBox.setCurrentByUserData(self._world.zone())
                 self._uwpEditWidget.setString(self._world.uwp().string())
                 self._uwpElementsWidget.setString(self._world.uwp().string())
-                self._economicsWidget.setString(self._world.economics().string())
-                self._cultureWidget.setString(self._world.culture().string())
-                self._nobilitiesWidget.setCurrentEnums(self._world.nobilities().elements())
-                self._basesWidget.setCurrentEnums(self._world.bases().elements())
+                self._economicsEditWidget.setString(self._world.economics().string())
+                self._economicsElementsWidget.setString(self._world.economics().string())
+                self._cultureEditWidget.setString(self._world.culture().string())
+                self._cultureElementsWidget.setString(self._world.culture().string())
+                self._pbgEditWidget.setString(self._world.pbg().string())
+                self._pbgElementsWidget.setString(self._world.pbg().string())
+                self._systemWorldSpinBox.setValue(self._world.numberOfSystemWorlds())
+                self._nobilitiesChipList.setCurrentEnums(self._world.nobilities().elements())
+                self._basesChipList.setCurrentEnums(self._world.bases().elements())
+                self._tradeCodesChipList.setCurrentEnums(self._world.tradeCodes())
             else:
                 self._nameEdit.clear()
+                self._allegianceComboBox.setCurrentByUserData(None)
+                self._zoneComboBox.setCurrentByUserData(None)
+                self._uwpEditWidget.clear()
+                self._uwpElementsWidget.clear()
+                self._economicsEditWidget.clear()
+                self._economicsElementsWidget.clear()
+                self._cultureEditWidget.clear()
+                self._cultureElementsWidget.clear()
+                self._pbgEditWidget.clear()
+                self._pbgElementsWidget.clear()
+                self._systemWorldSpinBox.clear()
+                self._nobilitiesChipList.clear()
+                self._basesChipList.clear()
+                self._tradeCodesChipList.clear()
 
             self._nameEdit.setEnabled(hasWorld)
             self._allegianceComboBox.setEnabled(hasWorld)
             self._zoneComboBox.setEnabled(hasWorld)
             self._uwpEditWidget.setEnabled(hasWorld)
             self._uwpElementsWidget.setEnabled(hasWorld)
-            self._economicsWidget.setEnabled(hasWorld)
-            self._cultureWidget.setEnabled(hasWorld)
-            self._nobilitiesWidget.setEnabled(hasWorld)
-            self._basesWidget.setEnabled(hasWorld)
+            self._economicsEditWidget.setEnabled(hasWorld)
+            self._economicsElementsWidget.setEnabled(hasWorld)
+            self._cultureEditWidget.setEnabled(hasWorld)
+            self._cultureElementsWidget.setEnabled(hasWorld)
+            self._pbgEditWidget.setEnabled(hasWorld)
+            self._pbgElementsWidget.setEnabled(hasWorld)
+            self._systemWorldSpinBox.setEnabled(hasWorld)
+            self._nobilitiesChipList.setEnabled(hasWorld)
+            self._basesChipList.setEnabled(hasWorld)
+            self._tradeCodesChipList.setEnabled(hasWorld)
         finally:
             self._isUpdatingWorld = False
 
     _ModifyCount = 0
     def _modifyWorld(self) -> None:
-        # TODO: Remove debug code
-        WorldModeWidget._ModifyCount += 1
-        print(f'Modify {WorldModeWidget._ModifyCount}')
-
         if self._isUpdatingWorld:
             # Don't generate the modify command if this function was called
             # due to controls emitting signals while they're being synced to
@@ -463,14 +662,15 @@ class WorldModeWidget(QtWidgets.QWidget):
                 allegiance=self._allegianceComboBox.currentUserData(),
                 zone=self._zoneComboBox.currentUserData(),
                 uwp=astronomer.UWP.fromString(self._uwpEditWidget.string()),
-                economics=astronomer.Economics.fromString(self._economicsWidget.string()),
-                culture=astronomer.Culture.fromString(self._cultureWidget.string()),
-                nobilities=astronomer.Nobilities(self._nobilitiesWidget.currentEnums()),
-                bases=astronomer.Bases(self._basesWidget.currentEnums()),
-                systemWorlds=self._world.numberOfSystemWorlds(),
-                pbg=self._world.pbg(),
-                stellar=self._world.stellar(),
-                tradeCodes=self._world.tradeCodes(),
+                economics=astronomer.Economics.fromString(self._economicsEditWidget.string()),
+                culture=astronomer.Culture.fromString(self._cultureEditWidget.string()),
+                pbg=astronomer.PBG.fromString(self._pbgEditWidget.string()),
+                systemWorlds=self._systemWorldSpinBox.value(),
+                nobilities=astronomer.Nobilities(self._nobilitiesChipList.currentEnums()),
+                bases=astronomer.Bases(self._basesChipList.currentEnums()),
+                stellar=self._world.stellar(), # TODO: Make user editable
+                tradeCodes=self._tradeCodesChipList.currentEnums(),
+                # TODO: Make user editable
                 sophontPopulations=self._world.sophontPopulations(),
                 rulingAllegiances=self._world.rulingAllegiances(),
                 owningWorldRefs=self._world.ownerWorldReferences(),
@@ -478,6 +678,10 @@ class WorldModeWidget(QtWidgets.QWidget):
 
             if self._world.isEquivalentTo(modifiedWorld):
                 return # The world hasn't changed so nothing to do
+
+            # TODO: Remove debug code
+            WorldModeWidget._ModifyCount += 1
+            print(f'Modify {WorldModeWidget._ModifyCount}')
 
             azathoth.UniverseEditor.instance().executeCommand(
                 command=azathoth.ModifyWorldCommand(

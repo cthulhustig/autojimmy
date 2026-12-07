@@ -94,6 +94,15 @@ def formatPBGString(
         belts=_processFormatCode(code=planetoidBelts, allowed=_ValidPlanetoidBeltsCodes, name='Planetoid Belts', reporter=reporter),
         giants=_processFormatCode(code=gasGiants, allowed=_ValidGasGiantsCodes, name='Gas Giants', reporter=reporter))
 
+def pbgPopulationMultiplierCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidPopulationMultiplierCodes)
+
+def pbgPlanetoidBeltsCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidPlanetoidBeltsCodes)
+
+def pbgGasGiantsCodes() -> typing.Sequence[str]:
+    return common.ConstSequenceRef(_ValidGasGiantsCodes)
+
 def validatePopulationMultiplier(
         name: str,
         value: typing.Optional[str],
