@@ -78,7 +78,7 @@ class HexSelectDialog(gui.DialogEx):
 
         self._updateLabel()
 
-    def selectedHexes(self) -> typing.Iterable[astronomer.HexPosition]:
+    def selectedHexes(self) -> typing.List[astronomer.HexPosition]:
         return self._mapWidget.selectedHexes()
 
     def selectHex(

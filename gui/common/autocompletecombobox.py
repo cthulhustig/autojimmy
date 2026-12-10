@@ -92,6 +92,11 @@ class AutoCompleteComboBox(gui.ComboBoxEx):
         super().setCurrentText(text)
         self._lastSelectedIndex = index
 
+    def clear(self) -> None:
+        super().clear()
+        if self._allowNone:
+            self.addItem(AutoCompleteComboBox._NoneItemString)
+
     def focusInEvent(self, event: QtGui.QFocusEvent) -> None:
         if event.reason() != QtCore.Qt.FocusReason.PopupFocusReason:
             # The widget has received focus and it wasn't because it regained

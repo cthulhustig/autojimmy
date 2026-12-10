@@ -345,6 +345,9 @@ class World(astronomer.Entity):
         return self._hex.parsecsTo(
             dest.hex() if isinstance(dest, World) else dest)
 
+    def sectorPosition(self) -> astronomer.SectorPosition:
+        return self._hex.sectorPosition()
+
     def isEquivalentTo(self, other: World) -> bool:
         # NOTE: When comparing allegiances the id is compared rather than using
         # the objects isEquivalentTo as the allegiances are independent objects

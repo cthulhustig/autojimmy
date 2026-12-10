@@ -64,6 +64,12 @@ class NullableSpinBox(gui.SpinBoxEx):
 
         super(gui.SpinBoxEx, self).focusOutEvent(event)
 
+    def stepBy(self, steps):
+        if self._valueIsNone:
+            self.setValue(self.minimum())
+            return
+        return super().stepBy(steps)
+
     def saveState(self) -> QtCore.QByteArray:
         state = QtCore.QByteArray()
         stream = QtCore.QDataStream(state, QtCore.QIODevice.OpenModeFlag.WriteOnly)

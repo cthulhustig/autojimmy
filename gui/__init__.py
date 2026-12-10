@@ -51,6 +51,7 @@ from .common.slideoutpanel import *
 from .common.autocompletecombobox import *
 from .common.nullablespinbox import *
 from .common.chiplist import *
+from .common.embeddedcheckbox import *
 from .map.constants import *
 from .map.mapscale import *
 from .map.utils import *
@@ -76,6 +77,7 @@ from .universe.importsectordialog import *
 from .universe.createuniversedialog import *
 from .universe.universemanagerdialog import *
 from .universe.universeselectdialog import *
+from .universe.worldparameterwidgets import *
 from .universe.worldmodewidget import *
 from .universe.customuniversewindow import *
 from .trader.tooltips import *

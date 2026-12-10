@@ -271,9 +271,13 @@ class RawStar(object):
             ) -> None:
         super().__init__()
 
-        survey.validateLuminosityClass(name='luminosityClass', value=luminosityClass)
-        survey.validateSpectralClass(name='spectralClass', value=spectralClass, allowNone=True)
-        survey.validateSpectralScale(name='spectralScale', value=spectralScale, allowNone=True)
+        survey.validateStar(
+            luminosityClassName='luminosityClass',
+            luminosityClassValue=luminosityClass,
+            spectralClassName='spectralClass',
+            spectralClassValue=spectralClass,
+            spectralScaleName='spectralScale',
+            spectralScaleValue=spectralScale)
 
         self._luminosityClass = luminosityClass
         self._spectralClass = spectralClass

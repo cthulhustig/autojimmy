@@ -41,6 +41,11 @@ _LuminosityDescriptionMap = {
     'V': 'Main Sequence Star - 0.2-10 Sols Diameter',
     'VI': 'Subdwarf - 0.1-1.2 Sols Diameter',
     'D': 'White Dwarf - 0.006-0.018 Sols Diameter',
+    # The definitions on the on the Traveller Map Second Survey page doesn't have
+    # a description for VII but according to the code and this page, which the
+    # stellar descriptions are based on, it anther way of specifying a white dwarf
+    # https://en.wikipedia.org/wiki/Stellar_classification
+    'VII': 'White Dwarf - 0.006-0.018 Sols Diameter',
     # These came from Traveller Map
     'BD': 'Brown Dwarf - Unknown Diameter',
     'BH': 'Black Hole - Unknown Diameter',
@@ -67,9 +72,13 @@ class Star(object):
             spectralClass: typing.Optional[str] = None,
             spectralScale: typing.Optional[str] = None
             ) -> None:
-        survey.validateLuminosityClass(name='luminosityClass', value=luminosityClass)
-        survey.validateSpectralClass(name='spectralClass', value=spectralClass, allowNone=True)
-        survey.validateSpectralScale(name='spectralScale', value=spectralScale, allowNone=True)
+        survey.validateStar(
+            luminosityClassName='luminosityClass',
+            luminosityClassValue=luminosityClass,
+            spectralClassName='spectralClass',
+            spectralClassValue=spectralClass,
+            spectralScaleName='spectralScale',
+            spectralScaleValue=spectralScale)
 
         self._valueMap: typing.Dict[Star.Element, str] = {}
         self._string = None

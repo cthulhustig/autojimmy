@@ -8,40 +8,6 @@ import traveller
 import typing
 from PyQt5 import QtWidgets, QtCore, QtGui
 
-class _BerthingCheckWidget(QtWidgets.QWidget):
-    stateChanged = QtCore.pyqtSignal([int])
-    clicked = QtCore.pyqtSignal([bool])
-
-    def __init__(self) -> None:
-        super().__init__()
-
-        self._checkBox = gui.CheckBoxEx()
-        self._checkBox.stateChanged.connect(self.stateChanged.emit)
-        self._checkBox.clicked.connect(self.clicked.emit)
-
-        if gui.isDarkModeEnabled():
-            # In dark mode put an outline around the check box as they have a tendency to blend into
-            # the background
-            palette = self._checkBox.palette()
-            palette.setColor(
-                QtGui.QPalette.ColorGroup.Active,
-                self.backgroundRole(),
-                palette.color(QtGui.QPalette.ColorRole.WindowText))
-            self._checkBox.setPalette(palette)
-
-        layout = QtWidgets.QHBoxLayout()
-        layout.setAlignment(QtCore.Qt.AlignmentFlag.AlignCenter)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._checkBox)
-
-        self.setLayout(layout)
-
-    def isChecked(self) -> bool:
-        return self._checkBox.isChecked()
-
-    def setChecked(self, checked: bool) -> None:
-        self._checkBox.setChecked(checked)
-
 class WaypointTableColumnType(enum.Enum):
     BerthingRequired = 'Berthing'
 
@@ -95,7 +61,7 @@ class WaypointTable(gui.HexTable):
             return False
 
         column = self.columnHeaderIndex(WaypointTableColumnType.BerthingRequired)
-        checkBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(row, column)
+        checkBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(row, column)
         if not checkBox:
             return False
         return checkBox.isChecked()
@@ -109,7 +75,7 @@ class WaypointTable(gui.HexTable):
             return
 
         column = self.columnHeaderIndex(WaypointTableColumnType.BerthingRequired)
-        checkBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(row, column)
+        checkBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(row, column)
         if checkBox:
             checkBox.setChecked(checked)
 
@@ -216,7 +182,7 @@ class WaypointTable(gui.HexTable):
                     # previously had content and is just being updated (e.g
                     # in the case of a universe change). If this is the case
                     # then just leave it with its current check state
-                    checkBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(row, column)
+                    checkBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(row, column)
                     if world is not None and checkBox is None:
                         self._insertBerthingCheckBox(row=row, column=column, checked=False)
                     elif world is None and checkBox is not None:
@@ -252,7 +218,7 @@ class WaypointTable(gui.HexTable):
             column: int,
             checked: bool
             ) -> None:
-        checkBox = _BerthingCheckWidget()
+        checkBox = gui.EmbeddedCheckBox()
         checkBox.setChecked(checked)
         checkBox.clicked.connect(self._berthingCheckboxClicked)
         self.setCellWidget(row, column, checkBox)
@@ -266,8 +232,8 @@ class WaypointTable(gui.HexTable):
             return
 
         for oldRow, newRow in swappedRows:
-            newRowCheckBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(newRow, column)
-            oldRowCheckBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(oldRow, column)
+            newRowCheckBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(newRow, column)
+            oldRowCheckBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(oldRow, column)
 
             newRowIsChecked = oldRowCheckBox and oldRowCheckBox.isChecked()
             oldRowIsChecked = newRowCheckBox and newRowCheckBox.isChecked()
@@ -293,7 +259,7 @@ class WaypointTable(gui.HexTable):
     def _htmlCellText(self, row, column):
         berthingColumn = self.columnHeaderIndex(WaypointTableColumnType.BerthingRequired)
         if column == berthingColumn:
-            checkBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(row, column)
+            checkBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(row, column)
             return 'Yes' if checkBox and checkBox.isChecked() else 'No'
 
         return super()._htmlCellText(row, column)
@@ -301,7 +267,7 @@ class WaypointTable(gui.HexTable):
     def _csvCellText(self, row: int, column: int) -> str:
         berthingColumn = self.columnHeaderIndex(WaypointTableColumnType.BerthingRequired)
         if column == berthingColumn:
-            checkBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(row, column)
+            checkBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(row, column)
             return 'Yes' if checkBox and checkBox.isChecked() else 'No'
 
         return super()._csvCellText(row, column)
@@ -315,6 +281,6 @@ class WaypointTable(gui.HexTable):
         sourceCheckBox = self.sender()
         column = self.columnHeaderIndex(WaypointTableColumnType.BerthingRequired)
         for row in self.selectedRows():
-            checkBox: typing.Optional[_BerthingCheckWidget] = self.cellWidget(row, column)
+            checkBox: typing.Optional[gui.EmbeddedCheckBox] = self.cellWidget(row, column)
             if checkBox and checkBox is not sourceCheckBox:
                 checkBox.setChecked(checked)
