@@ -9,6 +9,26 @@ import math
 import typing
 from PyQt5 import QtWidgets, QtCore, QtGui
 
+# TODO: I want to delay regenerating tiles after a universe update for a short
+# period of time to allow for multiple edits in quick succession. I think to
+# do it I need to delay invalidating the tiles rather than the actual redraw.
+# Currently the way MapWidget rendering works is the standard tile regeneration
+# timer is started in paintEvent if there are any tiles missing. As paintEvent
+# is getting called a lot, it means, if tiles are invalidated immediately after
+# the universe edit, they are effectively immediately regenerated due to the
+# standard tile missing tile generation code. If I delay invalidating the tiles
+# it means paintEvent will continue to use the "old" tiles until they are
+# invalidated.
+# I think this could be done by having _TileCache calculate the area being
+# invalidated for each update, then rather than invalidating the actual tiles,
+# store the invalidated area. Then as more updates come in, the stored
+# invalidated update is expanded based on the invalidated update for that
+# area (alternatively the invalidated area from each update could be stored
+# in a list). Then when some timer expires it invalidates the actual tiles.
+# I think it would then need a mechanism to notify all MapWidget instances
+# that they need to redraw.
+
+
 class MapOverlay(object):
     def __init__(self, depth: int, enabled: bool = True):
         super().__init__()
@@ -381,11 +401,17 @@ class _MapTile(object):
     def image(self) -> QtGui.QImage:
         return self._image
 
-class _TileCache(object):
+class _TileCache(QtCore.QObject):
+    tilesInvalidated = QtCore.pyqtSignal()
+
+    _TileInvalidationTimerMs = 500
+
     def __init__(
             self,
             capacity: int
             ) -> None:
+        super().__init__()
+
         self._tiles = common.LRUCache[
             typing.Tuple[
                 str, # Universe id
@@ -396,6 +422,24 @@ class _TileCache(object):
                 int], # MapOptions as an int
             _MapTile](capacity=capacity)
 
+        # Rather than invalidate tiles immediately when the universe is updated
+        # we set a timer and invalidate them when it expires. This is done so
+        # multiple edits in quick succession don't case the same tiles to be
+        # repeatedly invalidated then regenerated.
+        self._tilesToInvalidate = set[
+            typing.Tuple[
+                str, # Universe id
+                int, # Tile Center X (World Space)
+                int, # Tile Center Y (World Space)
+                int, # Tile Scale (Log scale rounded down)
+                cartographer.MapStyle,
+                int], # MapOptions as an int
+            ]()
+        self._invalidationTimer = QtCore.QTimer()
+        self._invalidationTimer.setInterval(_TileCache._TileInvalidationTimerMs)
+        self._invalidationTimer.setSingleShot(True)
+        self._invalidationTimer.timeout.connect(self._handleTileInvalidationTimer)
+
         azathoth.UniverseEditor.instance().addPreUpdateObserver(self._handleUniversePreUpdate)
         azathoth.UniverseEditor.instance().addPostUpdateObserver(self._handleUniversePostUpdate)
 
@@ -403,7 +447,7 @@ class _TileCache(object):
         azathoth.UniverseEditor.instance().removeObserver(self._handleUniversePreUpdate)
         azathoth.UniverseEditor.instance().removeObserver(self._handleUniversePostUpdate)
 
-    def insert(
+    def create(
             self,
             universeId: str,
             tileX: int,
@@ -431,7 +475,7 @@ class _TileCache(object):
         return tile.image() if tile is not None else None
 
     # This removes the least recently used tile from the cache and returns
-    # the image associated with it
+    # the image associated with it so it can be reused for another tile
     def pop(self) -> QtGui.QImage:
         _, marker = self._tiles.pop()
         return marker.image()
@@ -459,6 +503,16 @@ class _TileCache(object):
         objects = changeEvent.added()
         if objects:
             self._invalidateTiles(universe=universe, objects=objects)
+
+    def _handleTileInvalidationTimer(self) -> None:
+        if not self._tilesToInvalidate:
+            return
+
+        for tileKey in self._tilesToInvalidate:
+            self._tiles.discard(tileKey)
+        self._tilesToInvalidate.clear()
+
+        self.tilesInvalidated.emit()
 
     def _invalidateTiles(
             self,
@@ -512,7 +566,10 @@ class _TileCache(object):
                 if invalidRect:
                     tile = self._tiles.get(tileKey)
                     if invalidRect.intersects(tile.worldRect()):
-                        self._tiles.remove(tileKey)
+                        self._tilesToInvalidate.add(tileKey)
+
+        if self._tilesToInvalidate:
+            self._invalidationTimer.start()
 
 class MapWidget(QtWidgets.QWidget):
     centerChanged = QtCore.pyqtSignal(QtCore.QPointF)
@@ -740,9 +797,11 @@ class MapWidget(QtWidgets.QWidget):
 
         self._updateView()
 
+        MapWidget._sharedTileCache.tilesInvalidated.connect(self._handleTilesInvalidated)
         azathoth.UniverseEditor.instance().addPostUpdateObserver(self._handleUniversePostUpdate)
 
     def __del__(self) -> None:
+        MapWidget._sharedTileCache.tilesInvalidated.disconnect(self._handleTilesInvalidated)
         azathoth.UniverseEditor.instance().removeObserver(self._handleUniversePostUpdate)
 
     def universe(self) -> astronomer.Universe:
@@ -2051,7 +2110,7 @@ class MapWidget(QtWidgets.QWidget):
                     tileScale=tileScale,
                     image=image)
 
-                MapWidget._sharedTileCache.insert(
+                MapWidget._sharedTileCache.create(
                     universeId=self._universe.id(),
                     tileX=tileX,
                     tileY=tileY,
@@ -2237,7 +2296,7 @@ class MapWidget(QtWidgets.QWidget):
             tileScale=tileScale,
             image=image)
 
-        MapWidget._sharedTileCache.insert(
+        MapWidget._sharedTileCache.create(
             universeId=self._universe.id(),
             tileX=tileX,
             tileY=tileY,
@@ -2408,6 +2467,17 @@ class MapWidget(QtWidgets.QWidget):
             universe: azathoth.EditableUniverse,
             changeEvent: azathoth.ChangeEvent
             ) -> None:
+        # Only redraw if we're doing full rendering. If we're doing tile
+        # based rendering the tile cache invalidating tiles will trigger
+        # a redraw
+        if self._rendering is app.MapRendering.Full:
+            self._universeUpdateRedraw()
+
+    def _handleTilesInvalidated(self) -> None:
+        if self._rendering is not app.MapRendering.Full:
+            self._universeUpdateRedraw()
+
+    def _universeUpdateRedraw(self) -> None:
         self._renderer.clearCaches()
 
         # If there is a main it may have become invalidated so clear it.

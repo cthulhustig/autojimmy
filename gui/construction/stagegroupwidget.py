@@ -77,6 +77,7 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
     deleteClicked = QtCore.pyqtSignal()
 
     _OptionsLayoutIndent = 10
+    _DelayedEditMs = 1000
 
     _NonePlaceholder = 'None'
 
@@ -277,7 +278,7 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
                     # give user as much horizontal space to type as possible
                     QtWidgets.QSizePolicy.Policy.Expanding,
                     QtWidgets.QSizePolicy.Policy.Fixed)
-                widget.enableDelayedTextEdited()
+                widget.setDelayedSignalMs(_ComponentConfigWidget._DelayedEditMs)
                 connection = widget.delayedTextEdited.connect(
                     lambda: self._textEditChanged(widget, option))
             else:
@@ -302,9 +303,9 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
                 # will be auto selected
                 widget.setCurrentText(option.value())
                 if option.isEditable():
-                    widget.enableDelayedUserEdited()
+                    widget.setDelayedSignalMs(_ComponentConfigWidget._DelayedEditMs)
                 else:
-                    widget.disableDelayedUserEdited()
+                    widget.setDelayedSignalMs(0)
                 connection = widget.delayedUserEdited.connect(
                     lambda: self._textComboChanged(widget, option))
                 if not option.isEditable():
@@ -328,7 +329,8 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
             widget.setSizePolicy(
                 QtWidgets.QSizePolicy.Policy.Fixed,
                 QtWidgets.QSizePolicy.Policy.Fixed)
-            connection = widget.valueChanged.connect(
+            widget.setDelayedSignalMs(_ComponentConfigWidget._DelayedEditMs)
+            connection = widget.delayedValueChanged.connect(
                 lambda: self._spinBoxChanged(widget, option))
             widgetAlignment = QtCore.Qt.AlignmentFlag.AlignLeft
         elif isinstance(option, construction.FloatOption):
@@ -351,7 +353,8 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
             widget.setSizePolicy(
                 QtWidgets.QSizePolicy.Policy.Fixed,
                 QtWidgets.QSizePolicy.Policy.Fixed)
-            connection = widget.valueChanged.connect(
+            widget.setDelayedSignalMs(_ComponentConfigWidget._DelayedEditMs)
+            connection = widget.delayedValueChanged.connect(
                 lambda: self._spinBoxChanged(widget, option))
             widgetAlignment = QtCore.Qt.AlignmentFlag.AlignLeft
         elif isinstance(option, construction.EnumOption):
@@ -421,13 +424,13 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
             elif isinstance(widget, gui.ComboBoxEx):
                 widget.delayedUserEdited.disconnect(connection)
             elif isinstance(widget, gui.SpinBoxEx):
-                widget.valueChanged.disconnect(connection)
+                widget.delayedValueChanged.disconnect(connection)
             elif isinstance(widget, gui.OptionalSpinBox):
-                widget.valueChanged.disconnect(connection)
+                widget.delayedValueChanged.disconnect(connection)
             elif isinstance(widget, gui.DoubleSpinBoxEx):
-                widget.valueChanged.disconnect(connection)
+                widget.delayedValueChanged.disconnect(connection)
             elif isinstance(widget, gui.OptionalDoubleSpinBox):
-                widget.valueChanged.disconnect(connection)
+                widget.delayedValueChanged.disconnect(connection)
             elif isinstance(widget, gui.EnumComboBox):
                 widget.currentIndexChanged.disconnect(connection)
             elif isinstance(widget, _MultiSelectOptionWidget):
@@ -494,8 +497,7 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
                     if widget.currentText() != option.value():
                         widget.setCurrentText(option.value())
             elif isinstance(option, construction.IntegerOption):
-                assert(isinstance(widget, gui.SpinBoxEx) or \
-                       isinstance(widget, gui.OptionalSpinBox))
+                assert(isinstance(widget, (gui.SpinBoxEx, gui.OptionalSpinBox)))
                 if option.min() != None:
                     widget.setMinimum(option.min())
                 else:
@@ -508,8 +510,7 @@ class _ComponentConfigWidget(QtWidgets.QWidget):
 
                 widget.setValue(option.value())
             elif isinstance(option, construction.FloatOption):
-                assert(isinstance(widget, gui.DoubleSpinBoxEx) or \
-                       isinstance(widget, gui.OptionalDoubleSpinBox))
+                assert(isinstance(widget, (gui.DoubleSpinBoxEx, gui.OptionalDoubleSpinBox)))
                 if option.min() != None:
                     widget.setDecimalsForValue(option.min())
                     widget.setMinimum(option.min())

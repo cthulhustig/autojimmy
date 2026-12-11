@@ -316,6 +316,9 @@ class RadioButtonEx(QtWidgets.QRadioButton):
         return True
 
 class SpinBoxEx(QtWidgets.QSpinBox):
+    delayedTextChanged = QtCore.pyqtSignal(str)
+    delayedValueChanged = QtCore.pyqtSignal(int)
+
     _StateVersion = 'SpinBoxEx_v1'
 
     def __init__(
@@ -325,17 +328,70 @@ class SpinBoxEx(QtWidgets.QSpinBox):
         super().__init__(parent)
         self._alwaysShowSign = False
 
+        self._delayedSignalMs = 0
+        self._delayedTextChangedTimer = None
+        self._delayedValueChangedTimer = None
+
     def alwaysShowSign(self) -> bool:
         return self._alwaysShowSign
 
     def enableAlwaysShowSign(self, enable: bool) -> None:
         self._alwaysShowSign = enable
 
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        if msecs == self._delayedSignalMs:
+            return
+        self._delayedSignalMs = msecs
+
+        if self._delayedSignalMs <= 0:
+            if self._delayedTextChangedTimer is not None:
+                self.textChanged.disconnect(self._primeDelayedTextChanged)
+
+                self._delayedTextChangedTimer.stop()
+                del self._delayedTextChangedTimer
+                self._delayedTextChangedTimer = None
+
+            if self._delayedValueChangedTimer is not None:
+                self.valueChanged.disconnect(self._primeDelayedValueChanged)
+
+                self._delayedValueChangedTimer.stop()
+                del self._delayedValueChangedTimer
+                self._delayedValueChangedTimer = None
+        else:
+            if self._delayedTextChangedTimer is None:
+                self._delayedTextChangedTimer = QtCore.QTimer()
+                self._delayedTextChangedTimer.setSingleShot(True)
+                self._delayedTextChangedTimer.timeout.connect(self._handleDelayedTextChanged)
+
+                self.textChanged.connect(self._primeDelayedTextChanged)
+            self._delayedTextChangedTimer.setInterval(self._delayedSignalMs)
+
+            if self._delayedValueChangedTimer is None:
+                self._delayedValueChangedTimer = QtCore.QTimer()
+                self._delayedValueChangedTimer.setSingleShot(True)
+                self._delayedValueChangedTimer.timeout.connect(self._handleDelayedValueChanged)
+
+                self.valueChanged.connect(self._primeDelayedValueChanged)
+            self._delayedValueChangedTimer.setInterval(self._delayedSignalMs)
+
+    def flushDelayedSignals(self) -> None:
+        if self._delayedTextChangedTimer is not None and self._delayedTextChangedTimer.isActive():
+            self._delayedTextChangedTimer.stop()
+            self._handleDelayedTextChanged()
+
+        if self._delayedValueChangedTimer is not None and self._delayedValueChangedTimer.isActive():
+            self._delayedValueChangedTimer.stop()
+            self._handleDelayedValueChanged()
+
     def textFromValue(self, value):
         if value >= 0 and self._alwaysShowSign:
             return f"+{value}"
         else:
             return f"{value}"
+
+    def focusOutEvent(self, event: typing.Optional[QtGui.QContextMenuEvent]) -> None:
+        self.flushDelayedSignals()
+        return super().focusOutEvent(event)
 
     def saveState(self) -> QtCore.QByteArray:
         state = QtCore.QByteArray()
@@ -358,7 +414,24 @@ class SpinBoxEx(QtWidgets.QSpinBox):
         self.setValue(stream.readInt32())
         return True
 
+    def _primeDelayedTextChanged(self, text: str) -> None:
+        if self._delayedTextChangedTimer is not None:
+            self._delayedTextChangedTimer.start()
+
+    def _handleDelayedTextChanged(self) -> None:
+        self.delayedTextChanged.emit(self.text())
+
+    def _primeDelayedValueChanged(self, value: int) -> None:
+        if self._delayedValueChangedTimer is not None:
+            self._delayedValueChangedTimer.start()
+
+    def _handleDelayedValueChanged(self) -> None:
+        self.delayedValueChanged.emit(self.value())
+
 class DoubleSpinBoxEx(QtWidgets.QDoubleSpinBox):
+    delayedTextChanged = QtCore.pyqtSignal(str)
+    delayedValueChanged = QtCore.pyqtSignal(float)
+
     _StateVersion = 'DoubleSpinBoxEx_v1'
 
     def __init__(
@@ -367,6 +440,10 @@ class DoubleSpinBoxEx(QtWidgets.QDoubleSpinBox):
             ) -> None:
         super().__init__(parent)
         self._alwaysShowSign = False
+
+        self._delayedSignalMs = 0
+        self._delayedTextChangedTimer = None
+        self._delayedValueChangedTimer = None
 
     def alwaysShowSign(self) -> bool:
         return self._alwaysShowSign
@@ -403,6 +480,55 @@ class DoubleSpinBoxEx(QtWidgets.QDoubleSpinBox):
             decimals += 1
         self.setDecimals(decimals)
 
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        if msecs == self._delayedSignalMs:
+            return
+        self._delayedSignalMs = msecs
+
+        if self._delayedSignalMs <= 0:
+            if self._delayedTextChangedTimer is not None:
+                self.textChanged.disconnect(self._primeDelayedTextChanged)
+
+                self._delayedTextChangedTimer.stop()
+                del self._delayedTextChangedTimer
+                self._delayedTextChangedTimer = None
+
+            if self._delayedValueChangedTimer is not None:
+                self.valueChanged.disconnect(self._primeDelayedValueChanged)
+
+                self._delayedValueChangedTimer.stop()
+                del self._delayedValueChangedTimer
+                self._delayedValueChangedTimer = None
+        else:
+            if self._delayedTextChangedTimer is None:
+                self._delayedTextChangedTimer = QtCore.QTimer()
+                self._delayedTextChangedTimer.setSingleShot(True)
+                self._delayedTextChangedTimer.timeout.connect(self._handleDelayedTextChanged)
+
+                self.textChanged.connect(self._primeDelayedTextChanged)
+            self._delayedTextChangedTimer.setInterval(self._delayedSignalMs)
+
+            if self._delayedValueChangedTimer is None:
+                self._delayedValueChangedTimer = QtCore.QTimer()
+                self._delayedValueChangedTimer.setSingleShot(True)
+                self._delayedValueChangedTimer.timeout.connect(self._handleDelayedValueChanged)
+
+                self.valueChanged.connect(self._primeDelayedValueChanged)
+            self._delayedValueChangedTimer.setInterval(self._delayedSignalMs)
+
+    def flushDelayedSignals(self) -> None:
+        if self._delayedTextChangedTimer is not None and self._delayedTextChangedTimer.isActive():
+            self._delayedTextChangedTimer.stop()
+            self._handleDelayedTextChanged()
+
+        if self._delayedValueChangedTimer is not None and self._delayedValueChangedTimer.isActive():
+            self._delayedValueChangedTimer.stop()
+            self._handleDelayedValueChanged()
+
+    def focusOutEvent(self, event: typing.Optional[QtGui.QContextMenuEvent]) -> None:
+        self.flushDelayedSignals()
+        return super().focusOutEvent(event)
+
     def saveState(self) -> QtCore.QByteArray:
         state = QtCore.QByteArray()
         stream = QtCore.QDataStream(state, QtCore.QIODevice.OpenModeFlag.WriteOnly)
@@ -424,8 +550,23 @@ class DoubleSpinBoxEx(QtWidgets.QDoubleSpinBox):
         self.setValue(stream.readDouble())
         return True
 
+    def _primeDelayedTextChanged(self, text: str) -> None:
+        if self._delayedTextChangedTimer is not None:
+            self._delayedTextChangedTimer.start()
+
+    def _handleDelayedTextChanged(self) -> None:
+        self.delayedTextChanged.emit(self.text())
+
+    def _primeDelayedValueChanged(self, value: float) -> None:
+        if self._delayedValueChangedTimer is not None:
+            self._delayedValueChangedTimer.start()
+
+    def _handleDelayedValueChanged(self) -> None:
+        self.delayedValueChanged.emit(self.value())
+
 class _BaseOptionalSpinBox(QtWidgets.QWidget):
     valueChanged = QtCore.pyqtSignal(object) # Type depends on derived class
+    delayedValueChanged = QtCore.pyqtSignal(object) # Type depends on derived class
 
     _StateVersion = 'OptionalSpinBoxEx_v1'
 
@@ -439,11 +580,16 @@ class _BaseOptionalSpinBox(QtWidgets.QWidget):
 
         self._uncheckedValue = None
 
+        self._delayedSignalMs = 0
+        self._delayedValueChangedTimer = None
+
         self._checkBox = CheckBoxEx(text)
+        self._checkBox.installEventFilter(self)
         self._checkBox.stateChanged.connect(self._checkBoxChanged)
 
         self._spinBox = spinBox
         self._spinBox.setEnabled(self._checkBox.isChecked())
+        self._spinBox.installEventFilter(self)
         self._spinBox.valueChanged.connect(self._spinBoxChanged)
 
         layout = QtWidgets.QHBoxLayout()
@@ -529,6 +675,30 @@ class _BaseOptionalSpinBox(QtWidgets.QWidget):
     def setSpinBoxValue(self, value: int) -> None:
         self._spinBox.setValue(value)
 
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        if msecs == self._delayedSignalMs:
+            return
+        self._delayedSignalMs = msecs
+
+        if self._delayedSignalMs <= 0:
+            if self._delayedValueChangedTimer is not None:
+                self._delayedValueChangedTimer.stop()
+                del self._delayedValueChangedTimer
+                self._delayedValueChangedTimer = None
+        else:
+            if self._delayedValueChangedTimer is None:
+                self._delayedValueChangedTimer = QtCore.QTimer()
+                self._delayedValueChangedTimer.setSingleShot(True)
+                self._delayedValueChangedTimer.timeout.connect(self._handleDelayedValueChanged)
+
+                self.valueChanged.connect(self._primeDelayedValueChanged)
+            self._delayedValueChangedTimer.setInterval(self._delayedSignalMs)
+
+    def flushDelayedSignals(self) -> None:
+        if self._delayedValueChangedTimer is not None and self._delayedValueChangedTimer.isActive():
+            self._delayedValueChangedTimer.stop()
+            self._handleDelayedValueChanged()
+
     def saveState(self) -> QtCore.QByteArray:
         state = QtCore.QByteArray()
         stream = QtCore.QDataStream(state, QtCore.QIODevice.OpenModeFlag.WriteOnly)
@@ -579,6 +749,14 @@ class _BaseOptionalSpinBox(QtWidgets.QWidget):
 
         return True
 
+    def eventFilter(self, object: typing.Optional[QtCore.QObject], event: typing.Optional[QtCore.QEvent]) -> bool:
+        if object == self._checkBox or object == self._spinBox:
+            if event.type() == QtCore.QEvent.Type.FocusOut:
+                print('Flushing') # TODO: Remove debug code
+                self.flushDelayedSignals()
+
+        return super().eventFilter(object, event)
+
     def _checkBoxChanged(self) -> None:
         self._spinBox.setEnabled(self.isChecked())
         self._emitValueChanged()
@@ -589,6 +767,14 @@ class _BaseOptionalSpinBox(QtWidgets.QWidget):
 
     def _emitValueChanged(self) -> None:
         self.valueChanged.emit(self.value())
+        self._primeDelayedValueChanged()
+
+    def _primeDelayedValueChanged(self) -> None:
+        if self._delayedValueChangedTimer is not None:
+            self._delayedValueChangedTimer.start()
+
+    def _handleDelayedValueChanged(self) -> None:
+        self.delayedValueChanged.emit(self.value())
 
 class OptionalSpinBox(_BaseOptionalSpinBox):
     def __init__(
@@ -690,7 +876,7 @@ class OptionalDoubleSpinBox(_BaseOptionalSpinBox):
         return super().minimum()
 
 class TextEditEx(QtWidgets.QTextEdit):
-    delayedTextEdited = QtCore.pyqtSignal()
+    delayedTextChanged = QtCore.pyqtSignal()
 
     @typing.overload
     def __init__(self) -> None: ...
@@ -700,109 +886,120 @@ class TextEditEx(QtWidgets.QTextEdit):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
 
-        self._delayedTextEditedTimer = None
-
-    def enableDelayedTextEdited(
-            self,
-            msecs: int = 1000
-            ) -> None:
-        if not self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer = QtCore.QTimer()
-            self._delayedTextEditedTimer.setSingleShot(True)
-            self._delayedTextEditedTimer.timeout.connect(self._delayedTextEditedFired)
-
-            self.textChanged.connect(self._primeDelayedTextEdited)
-        self._delayedTextEditedTimer.setInterval(msecs)
-
-    def disableDelayedTextEdited(self) -> None:
-        if self._delayedTextEditedTimer:
-            self.textChanged.disconnect(self._primeDelayedTextEdited)
-
-            self._delayedTextEditedTimer.stop()
-            del self._delayedTextEditedTimer
-            self._delayedTextEditedTimer = None
+        self._delayedTextChangedMs = 0
+        self._delayedTextChangedTimer = None
 
     def setHtml(self, text: typing.Optional[str]) -> None:
         # The delayed edit timer is cancelled when the text is
         # programmatically set as this overrides any user edit
         # that may have taken place
-        if self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer.stop()
+        if self._delayedTextChangedTimer:
+            self._delayedTextChangedTimer.stop()
 
         # We don't want setting the text programmatically to trigger
         # a delayed edit event as they should only be generated in
         # response to user edits so move the timer sideways while the
         # edit is made
-        delayedTextEditedTimer = self._delayedTextEditedTimer
-        self._delayedTextEditedTimer = None
+        delayedTextEditedTimer = self._delayedTextChangedTimer
+        self._delayedTextChangedTimer = None
         try:
             super().setHtml(text)
         finally:
-            self._delayedTextEditedTimer = delayedTextEditedTimer
+            self._delayedTextChangedTimer = delayedTextEditedTimer
 
     def setPlainText(self, text: typing.Optional[str]) -> None:
         # The delayed edit timer is cancelled when the text is
         # programmatically set as this overrides any user edit
         # that may have taken place
-        if self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer.stop()
+        if self._delayedTextChangedTimer:
+            self._delayedTextChangedTimer.stop()
 
         # We don't want setting the text programmatically to trigger
         # a delayed edit event as they should only be generated in
         # response to user edits so move the timer sideways while the
         # edit is made
-        delayedTextEditedTimer = self._delayedTextEditedTimer
-        self._delayedTextEditedTimer = None
+        delayedTextEditedTimer = self._delayedTextChangedTimer
+        self._delayedTextChangedTimer = None
         try:
             super().setPlainText(text)
         finally:
-            self._delayedTextEditedTimer = delayedTextEditedTimer
+            self._delayedTextChangedTimer = delayedTextEditedTimer
 
     def setText(self, text: typing.Optional[str]) -> None:
         # The delayed edit timer is cancelled when the text is
         # programmatically set as this overrides any user edit
         # that may have taken place
-        if self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer.stop()
+        if self._delayedTextChangedTimer:
+            self._delayedTextChangedTimer.stop()
 
         # We don't want setting the text programmatically to trigger
         # a delayed edit event as they should only be generated in
         # response to user edits so move the timer sideways while the
         # edit is made
-        delayedTextEditedTimer = self._delayedTextEditedTimer
-        self._delayedTextEditedTimer = None
+        delayedTextEditedTimer = self._delayedTextChangedTimer
+        self._delayedTextChangedTimer = None
         try:
             super().setText(text)
         finally:
-            self._delayedTextEditedTimer = delayedTextEditedTimer
+            self._delayedTextChangedTimer = delayedTextEditedTimer
 
     def clear(self):
         # The delayed edit timer is cancelled when the text is
         # programmatically set as this overrides any user edit
         # that may have taken place
-        if self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer.stop()
+        if self._delayedTextChangedTimer:
+            self._delayedTextChangedTimer.stop()
 
         # We don't want setting the text programmatically to trigger
         # a delayed edit event as they should only be generated in
         # response to user edits so move the timer sideways while the
         # edit is made
-        delayedTextEditedTimer = self._delayedTextEditedTimer
-        self._delayedTextEditedTimer = None
+        delayedTextEditedTimer = self._delayedTextChangedTimer
+        self._delayedTextChangedTimer = None
         try:
             super().clear()
         finally:
-            self._delayedTextEditedTimer = delayedTextEditedTimer
+            self._delayedTextChangedTimer = delayedTextEditedTimer
 
     def isEmpty(self) -> bool:
         return self.document().isEmpty()
 
-    def _primeDelayedTextEdited(self) -> None:
-        if self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer.start()
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        if msecs == self._delayedTextChangedMs:
+            return
+        self._delayedTextChangedMs = msecs
 
-    def _delayedTextEditedFired(self) -> None:
-        self.delayedTextEdited.emit()
+        if self._delayedTextChangedMs <= 0:
+            if self._delayedTextChangedTimer is not None:
+                self.textChanged.disconnect(self._primeDelayedTextChanged)
+
+                self._delayedTextChangedTimer.stop()
+                del self._delayedTextChangedTimer
+                self._delayedTextChangedTimer = None
+        else:
+            if self._delayedTextChangedTimer is None:
+                self._delayedTextChangedTimer = QtCore.QTimer()
+                self._delayedTextChangedTimer.setSingleShot(True)
+                self._delayedTextChangedTimer.timeout.connect(self._handleDelayedTextChanged)
+
+                self.textChanged.connect(self._primeDelayedTextChanged)
+            self._delayedTextChangedTimer.setInterval(self._delayedTextChangedMs)
+
+    def flushDelayedSignals(self) -> None:
+        if self._delayedTextChangedTimer is not None and self._delayedTextChangedTimer.isActive():
+            self._delayedTextChangedTimer.stop()
+            self._handleDelayedTextChanged()
+
+    def focusOutEvent(self, event: typing.Optional[QtGui.QContextMenuEvent]) -> None:
+        self.flushDelayedSignals()
+        return super().focusOutEvent(event)
+
+    def _primeDelayedTextChanged(self) -> None:
+        if self._delayedTextChangedTimer:
+            self._delayedTextChangedTimer.start()
+
+    def _handleDelayedTextChanged(self) -> None:
+        self.delayedTextChanged.emit()
 
 class LineEditEx(QtWidgets.QLineEdit):
     regexValidityChanged = QtCore.pyqtSignal(bool)
@@ -821,6 +1018,7 @@ class LineEditEx(QtWidgets.QLineEdit):
         self._regexCheckingEnabled = False
         self._regexPattern = None
         self._cachedBaseColour = None
+        self._delayedTextEditedMs = 0
         self._delayedTextEditedTimer = None
 
         # Always connect the signal, even though regex checking might not be enabled. This
@@ -867,31 +1065,40 @@ class LineEditEx(QtWidgets.QLineEdit):
             self._delayedTextEditedTimer.stop()
         return super().clear()
 
-    def enableDelayedTextEdited(
-            self,
-            msecs: int = 1000
-            ) -> None:
-        if not self._delayedTextEditedTimer:
-            self._delayedTextEditedTimer = QtCore.QTimer()
-            self._delayedTextEditedTimer.setSingleShot(True)
-            self._delayedTextEditedTimer.timeout.connect(self._delayedTextEditedFired)
-
-            self.textEdited.connect(self._primeDelayedTextEdited)
-
-        self._delayedTextEditedTimer.setInterval(msecs)
-
-    def disableDelayedTextEdited(self) -> None:
-        if self._delayedTextEditedTimer:
-            self.textEdited.disconnect(self._primeDelayedTextEdited)
-
-            self._delayedTextEditedTimer.stop()
-            del self._delayedTextEditedTimer
-            self._delayedTextEditedTimer = None
-
     def setPalette(self, palette: QtGui.QPalette) -> None:
         if self._regexCheckingEnabled:
             self._cachedBaseColour = palette.color(QtGui.QPalette.ColorRole.Base)
         return super().setPalette(palette)
+
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        if msecs == self._delayedTextEditedMs:
+            return
+        self._delayedTextEditedMs = msecs
+
+        if self._delayedTextEditedMs <= 0:
+            if self._delayedTextEditedTimer is not None:
+                self.textEdited.disconnect(self._primeDelayedTextEdited)
+
+                self._delayedTextEditedTimer.stop()
+                del self._delayedTextEditedTimer
+                self._delayedTextEditedTimer = None
+        else:
+            if self._delayedTextEditedTimer is None:
+                self._delayedTextEditedTimer = QtCore.QTimer()
+                self._delayedTextEditedTimer.setSingleShot(True)
+                self._delayedTextEditedTimer.timeout.connect(self._handleDelayedTextEdited)
+
+                self.textEdited.connect(self._primeDelayedTextEdited)
+            self._delayedTextEditedTimer.setInterval(self._delayedTextEditedMs)
+
+    def flushDelayedSignals(self) -> None:
+        if self._delayedTextEditedTimer is not None and self._delayedTextEditedTimer.isActive():
+            self._delayedTextEditedTimer.stop()
+            self._handleDelayedTextEdited()
+
+    def focusOutEvent(self, event: typing.Optional[QtGui.QContextMenuEvent]) -> None:
+        self.flushDelayedSignals()
+        return super().focusOutEvent(event)
 
     def saveState(self) -> QtCore.QByteArray:
         state = QtCore.QByteArray()
@@ -938,7 +1145,7 @@ class LineEditEx(QtWidgets.QLineEdit):
         if self._delayedTextEditedTimer:
             self._delayedTextEditedTimer.start()
 
-    def _delayedTextEditedFired(self) -> None:
+    def _handleDelayedTextEdited(self) -> None:
         self.delayedTextEdited.emit(self.text())
 
     def _checkRegex(
@@ -1095,70 +1302,41 @@ class ComboBoxEx(QtWidgets.QComboBox):
 
     def __init__(self, parent: typing.Optional[QtWidgets.QWidget] = None) -> None:
         super().__init__(parent)
+        self._delayedUserEditedMs = 0
         self._delayedUserEditedTimer = None
 
-    def enableDelayedUserEdited(
-            self,
-            msecs: int = 1000
-            ) -> None:
-        if not self._delayedUserEditedTimer:
-            self._delayedUserEditedTimer = QtCore.QTimer()
-            self._delayedUserEditedTimer.setSingleShot(True)
-            self._delayedUserEditedTimer.timeout.connect(
-                self._delayedUserEditedFired)
-
-            # Subscribe to the combo box's activated even to get notification
-            # when the user selects a new item from the drop down. Subscribe
-            # to the line edit's textEdited event to get notification when the
-            # user changes the text in an editable combo box.
-            self.activated.connect(self._userEdited)
-            lineEdit = self.lineEdit()
-            if lineEdit:
-                lineEdit.textEdited.connect(self._userEdited)
-        self._delayedUserEditedTimer.setInterval(msecs)
-
-    def disableDelayedUserEdited(self) -> None:
-        if self._delayedUserEditedTimer:
-            self.activated.disconnect(self._userEdited)
-            lineEdit = self.lineEdit()
-            if lineEdit:
-                lineEdit.textEdited.disconnect(self._userEdited)
-
-            self._delayedUserEditedTimer.stop()
-            del self._delayedUserEditedTimer
-            self._delayedUserEditedTimer = None
+        self.activated.connect(self._handleUserEdited)
+        lineEdit = self.lineEdit()
+        if lineEdit:
+            lineEdit.textEdited.connect(self._handleUserEdited)
 
     def setEditable(
             self,
             editable: bool
             ) -> None:
-        if self._delayedUserEditedTimer:
-            lineEdit = self.lineEdit()
-            if lineEdit:
-                lineEdit.textEdited.disconnect(self._userEdited)
+        lineEdit = self.lineEdit()
+        if lineEdit:
+            lineEdit.textEdited.disconnect(self._handleUserEdited)
 
         super().setEditable(editable)
 
-        if self._delayedUserEditedTimer:
-            lineEdit = self.lineEdit()
-            if lineEdit:
-                lineEdit.textEdited.connect(self._userEdited)
+        lineEdit = self.lineEdit()
+        if lineEdit:
+            lineEdit.textEdited.connect(self._handleUserEdited)
 
     def setLineEdit(
             self,
             edit: QtWidgets.QLineEdit
             ) -> None:
-        if self._delayedUserEditedTimer:
-            lineEdit = self.lineEdit()
-            if lineEdit:
-                lineEdit.textEdited.disconnect(self._userEdited)
+        lineEdit = self.lineEdit()
+        if lineEdit:
+            lineEdit.textEdited.disconnect(self._handleUserEdited)
 
         super().setLineEdit(edit)
 
-        if self._delayedUserEditedTimer:
-            lineEdit = self.lineEdit()
-            if lineEdit:
-                lineEdit.textEdited.connect(self._userEdited)
+        lineEdit = self.lineEdit()
+        if lineEdit:
+            lineEdit.textEdited.connect(self._handleUserEdited)
 
     def addItemAlphabetically(
             self,
@@ -1208,13 +1386,45 @@ class ComboBoxEx(QtWidgets.QComboBox):
     def selectAll(self) -> None:
         self.lineEdit().selectAll()
 
-    def _userEdited(self) -> None:
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        if msecs == self._delayedUserEditedMs:
+            return
+        self._delayedUserEditedMs = msecs
+
+        if self._delayedUserEditedMs <= 0:
+            if self._delayedUserEditedTimer is not None:
+                self._delayedUserEditedTimer.stop()
+                del self._delayedUserEditedTimer
+                self._delayedUserEditedTimer = None
+        else:
+            if self._delayedUserEditedTimer is None:
+                self._delayedUserEditedTimer = QtCore.QTimer()
+                self._delayedUserEditedTimer.setSingleShot(True)
+                self._delayedUserEditedTimer.timeout.connect(self._handleDelayedUserEdited)
+
+            self._delayedUserEditedTimer.setInterval(self._delayedUserEditedMs)
+
+    def flushDelayedSignals(self) -> None:
+        if self._delayedUserEditedTimer is not None and self._delayedUserEditedTimer.isActive():
+            self._delayedUserEditedTimer.stop()
+            self._handleDelayedUserEdited()
+
+    def focusOutEvent(self, event: typing.Optional[QtGui.QContextMenuEvent]) -> None:
+        self.flushDelayedSignals()
+        return super().focusOutEvent(event)
+
+    def _handleUserEdited(self) -> None:
         self.userEdited.emit(self.currentText())
         if self._delayedUserEditedTimer:
             self._delayedUserEditedTimer.start()
 
-    def _delayedUserEditedFired(self) -> None:
+    def _handleDelayedUserEdited(self) -> None:
         self.delayedUserEdited.emit(self.currentText())
+
+    def _primeDelayedUserEdited(self) -> None:
+        self.userEdited.emit(self.currentText())
+        if self._delayedUserEditedTimer:
+            self._delayedUserEditedTimer.start()
 
 class TreeWidgetEx(QtWidgets.QTreeWidget):
     # https://stackoverflow.com/questions/20203443/right-align-a-button-in-a-qtreeview-column

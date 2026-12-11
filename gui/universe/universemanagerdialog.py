@@ -195,6 +195,8 @@ class _UniverseTable(gui.ListTable):
 class UniverseManagerDialog(gui.DialogEx):
     _IconSize = 24
 
+    _DelayedEditMs = 1000
+
     _ImportExportLastDirKey = 'UniverseManagerDialogImportExportDir'
     _UniverseFileFilter = 'Universe (*.db)'
 
@@ -270,8 +272,8 @@ class UniverseManagerDialog(gui.DialogEx):
         self._toolbar.addAction(self._exportUniverseAction)
 
         self._descriptionEditBox = gui.TextEditEx()
-        self._descriptionEditBox.enableDelayedTextEdited()
-        self._descriptionEditBox.delayedTextEdited.connect(self._descriptionChanged)
+        self._descriptionEditBox.setDelayedSignalMs(UniverseManagerDialog._DelayedEditMs)
+        self._descriptionEditBox.delayedTextChanged.connect(self._descriptionChanged)
 
         self._horizontalSplitter = QtWidgets.QSplitter(QtCore.Qt.Orientation.Horizontal)
         self._horizontalSplitter.addWidget(self._universeTable)

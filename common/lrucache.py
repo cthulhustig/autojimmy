@@ -32,6 +32,9 @@ class LRUCache(typing.Generic[K, V]):
             raise KeyError('Key "{key}" is not in the cache')
         del self._mapping[key]
 
+    def discard(self, key: K) -> None:
+        self._mapping.pop(key, None)
+
     def clear(self) -> None:
         self._mapping.clear()
 
@@ -40,7 +43,7 @@ class LRUCache(typing.Generic[K, V]):
 
     def pop(self) -> typing.Tuple[K, V]:
         return self._mapping.popitem(False)
-    
+
     # NOTE: Iterating over keys/values/items from oldest to newest.
     # This intentionally does not update used ordering
     def keys(self) -> typing.Iterable[K]:

@@ -302,8 +302,9 @@ class _PBGStringModel(gui.ElementStringModelInterface):
             return None
         return common.ConstSequenceRef(validChars)
 
-class _ElementEditWidget(QtWidgets.QWidget):
+class _ElementLineEditWidget(QtWidgets.QWidget):
     stringEdited = QtCore.pyqtSignal(str)
+    delayedStringEdited = QtCore.pyqtSignal(str)
     expandToggled = QtCore.pyqtSignal(bool)
 
     def __init__(
@@ -314,7 +315,8 @@ class _ElementEditWidget(QtWidgets.QWidget):
         super().__init__(parent)
 
         self._lineEdit = gui.ElementStringLineEdit(model=model)
-        self._lineEdit.textEdited.connect(self._handleTextEdited)
+        self._lineEdit.textEdited.connect(self._handleStringEdited)
+        self._lineEdit.delayedTextEdited.connect(self._handleDelayedStringEdited)
 
         self._expandButton = gui.ToolButtonEx()
         self._expandButton.setCheckable(True)
@@ -347,6 +349,12 @@ class _ElementEditWidget(QtWidgets.QWidget):
     def clear(self) -> None:
         self._lineEdit.clear()
 
+    def setDelayedSignalMs(self, msecs: int) -> None:
+        self._lineEdit.setDelayedSignalMs(msecs)
+
+    def flushDelayedSignals(self) -> None:
+        self._lineEdit.flushDelayedSignals()
+
     def _updateExpandButton(self) -> None:
         expand = self._expandButton.isChecked()
 
@@ -358,12 +366,15 @@ class _ElementEditWidget(QtWidgets.QWidget):
 
         self.expandToggled.emit(expand)
 
-    def _handleTextEdited(self, text: str) -> None:
-        # NOTE: Ignore the passed in text and retrieve the current text from
-        # the line edit as the text that is passed in may be missing placeholder
-        # characters (for example if delete bas been used to delete the last
-        # character)
+    # NOTE: Ignore the passed in text and retrieve the current text from
+    # the line edit as the text that is passed in may be missing placeholder
+    # characters (for example if delete bas been used to delete the last
+    # character)
+    def _handleStringEdited(self, text: str) -> None:
         self.stringEdited.emit(self._lineEdit.text())
+
+    def _handleDelayedStringEdited(self, text: str) -> None:
+        self.delayedStringEdited.emit(self._lineEdit.text())
 
     def _handleExpandToggled(self) -> None:
         self._updateExpandButton()
@@ -371,6 +382,8 @@ class _ElementEditWidget(QtWidgets.QWidget):
 
 class WorldModeWidget(QtWidgets.QWidget):
     commandExecuted = QtCore.pyqtSignal()
+
+    _DelayedEditMs = 1000
 
     def __init__(
             self,
@@ -424,7 +437,7 @@ class WorldModeWidget(QtWidgets.QWidget):
 
     def _initNameControls(self, layout: gui.FormLayoutEx) -> None:
         self._nameEdit = gui.LineEditEx()
-        self._nameEdit.enableDelayedTextEdited()
+        self._nameEdit.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
         self._nameEdit.delayedTextEdited.connect(self._modifyWorld)
 
         layout.addRow('Name:', self._nameEdit)
@@ -451,8 +464,9 @@ class WorldModeWidget(QtWidgets.QWidget):
     def _initUWPControls(self, layout: gui.FormLayoutEx) -> None:
         model = _UWPStringModel()
 
-        self._uwpEditWidget = _ElementEditWidget(model=model)
-        self._uwpEditWidget.stringEdited.connect(self._handleUWPStringChanged)
+        self._uwpEditWidget = _ElementLineEditWidget(model=model)
+        self._uwpEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
+        self._uwpEditWidget.delayedStringEdited.connect(self._handleUWPStringChanged)
         self._uwpEditWidget.expandToggled.connect(self._handleUWPExpandToggled)
 
         self._uwpElementsWidget = gui.ElementStringWidget(model=model)
@@ -466,8 +480,9 @@ class WorldModeWidget(QtWidgets.QWidget):
     def _initEconomicsControls(self, layout: gui.FormLayoutEx) -> None:
         model = _EconomicsStringModel()
 
-        self._economicsEditWidget = _ElementEditWidget(model=model)
-        self._economicsEditWidget.stringEdited.connect(self._handleEconomicsStringChanged)
+        self._economicsEditWidget = _ElementLineEditWidget(model=model)
+        self._economicsEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
+        self._economicsEditWidget.delayedStringEdited.connect(self._handleEconomicsStringChanged)
         self._economicsEditWidget.expandToggled.connect(self._handleEconomicsExpandToggled)
 
         self._economicsElementsWidget = gui.ElementStringWidget(model=model)
@@ -481,8 +496,9 @@ class WorldModeWidget(QtWidgets.QWidget):
     def _initCultureControls(self, layout: gui.FormLayoutEx) -> None:
         model = _EconomicsStringModel()
 
-        self._cultureEditWidget = _ElementEditWidget(model=model)
-        self._cultureEditWidget.stringEdited.connect(self._handleCultureStringChanged)
+        self._cultureEditWidget = _ElementLineEditWidget(model=model)
+        self._cultureEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
+        self._cultureEditWidget.delayedStringEdited.connect(self._handleCultureStringChanged)
         self._cultureEditWidget.expandToggled.connect(self._handleCultureExpandToggled)
 
         self._cultureElementsWidget = gui.ElementStringWidget(model=model)
@@ -512,8 +528,9 @@ class WorldModeWidget(QtWidgets.QWidget):
     def _initPBGControls(self, layout: gui.FormLayoutEx) -> None:
         model = _PBGStringModel()
 
-        self._pbgEditWidget = _ElementEditWidget(model=model)
-        self._pbgEditWidget.stringEdited.connect(self._handlePBGStringChanged)
+        self._pbgEditWidget = _ElementLineEditWidget(model=model)
+        self._pbgEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
+        self._pbgEditWidget.delayedStringEdited.connect(self._handlePBGStringChanged)
         self._pbgEditWidget.expandToggled.connect(self._handlePBGExpandToggled)
 
         self._pbgElementsWidget = gui.ElementStringWidget(model=model)
@@ -527,7 +544,8 @@ class WorldModeWidget(QtWidgets.QWidget):
     def _initSystemWorldsControls(self, layout: gui.FormLayoutEx) -> None:
         self._systemWorldSpinBox = gui.NullableSpinBox()
         self._systemWorldSpinBox.setMinimum(0)
-        self._systemWorldSpinBox.textChanged.connect(self._modifyWorld)
+        self._systemWorldSpinBox.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
+        self._systemWorldSpinBox.delayedTextChanged.connect(self._modifyWorld)
 
         layout.addRow('System Worlds:', self._systemWorldSpinBox)
 
