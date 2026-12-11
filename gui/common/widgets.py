@@ -752,7 +752,6 @@ class _BaseOptionalSpinBox(QtWidgets.QWidget):
     def eventFilter(self, object: typing.Optional[QtCore.QObject], event: typing.Optional[QtCore.QEvent]) -> bool:
         if object == self._checkBox or object == self._spinBox:
             if event.type() == QtCore.QEvent.Type.FocusOut:
-                print('Flushing') # TODO: Remove debug code
                 self.flushDelayedSignals()
 
         return super().eventFilter(object, event)
