@@ -115,7 +115,7 @@ class LoadUniverseJob(jobs.ProgressJob):
         progressSteps = 1000
         progressWrapper = lambda p: progressCallback(progressMessage, int(p * progressSteps), progressSteps)
 
-        azathoth.UniverseEditor.instance().loadUniverse(
+        azathoth.UniverseEditor.instance().load(
             universeId=app.Config.instance().value(option=app.ConfigOption.Universe),
             progress=common.ProgressTracker(weight=1, updateCallback=progressWrapper))
 

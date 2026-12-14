@@ -186,52 +186,6 @@ class UniverseManager(object):
 
         return universeId
 
-    def updateSectors(
-                self,
-                id: str,
-                sectors: typing.Collection[multiverse.DbSector],
-                progressCallback: typing.Optional[typing.Callable[[typing.Optional[str], int, int], typing.Any]] = None,
-                ) -> str: # Universe Id
-            universeInfo = UniverseManager._registry.universeById(id=id)
-            if not universeInfo:
-                raise ValueError(f'Unknown universe {id!r}')
-
-            universePath = UniverseManager._universeDbFilePath(id=id)
-            if not os.path.exists(universePath):
-                raise RuntimeError(f'Universe database {universePath!r} already exists')
-
-            if progressCallback:
-                try:
-                    progressCallback('Updating', 0, 0)
-                except Exception as ex:
-                    logging.warning('UniverseManager sector update progress callback threw an exception', exc_info=ex)
-
-            # Always create database, even when there are no sectors, as we want it
-            # to be created on disk
-            universeDb = multiverse.UniverseDb(universePath=universePath)
-
-            with universeDb.createTransaction() as transaction:
-                sectorCount = len(sectors)
-                for progressCount, sector in enumerate(sectors):
-                    if progressCallback:
-                        try:
-                            progressCallback(
-                                f'Updating: {sector.name()}',
-                                progressCount,
-                                sectorCount)
-                        except Exception as ex:
-                            logging.warning('UniverseManager sector update progress callback threw an exception', exc_info=ex)
-
-                    universeDb.saveSectors(sectors=[sector], transaction=transaction)
-
-            if progressCallback:
-                try:
-                    progressCallback('Updating: Complete!', 1, 1)
-                except Exception as ex:
-                    logging.warning('UniverseManager sector update progress callback threw an exception', exc_info=ex)
-
-            return id
-
     def deleteUniverse(self, id: str) -> None:
         info = UniverseManager._registry.universeById(id=id)
         if info is None:

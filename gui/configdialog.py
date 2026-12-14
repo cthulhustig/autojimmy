@@ -663,7 +663,7 @@ class ConfigDialog(gui.DialogEx):
             taggingProperty=logic.TaggingProperty.TradeCode,
             displayName='Trade Code',
             keyDescriptions={code: f'{traveller.tradeCodeName(code)} - {traveller.tradeCodeDescription(code)}' for code in  traveller.TradeCode},
-            keyAliases={code: traveller.tradeCodeString(code) for code in  traveller.TradeCode})
+            keyAliases={code: traveller.tradeCodeToString(code) for code in  traveller.TradeCode})
 
         self._setupTaggingTab(
             taggingProperty=logic.TaggingProperty.Resources,

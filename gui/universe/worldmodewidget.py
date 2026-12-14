@@ -380,7 +380,7 @@ class _ElementLineEditWidget(QtWidgets.QWidget):
         self._updateExpandButton()
         self.expandToggled.emit(self._expandButton.isChecked())
 
-class WorldModeWidget(QtWidgets.QWidget):
+class WorldModeWidget(gui.ModeWidget):
     commandExecuted = QtCore.pyqtSignal()
 
     _DelayedEditMs = 1000
@@ -388,80 +388,91 @@ class WorldModeWidget(QtWidgets.QWidget):
     def __init__(
             self,
             universe: azathoth.EditableUniverse,
+            mapWidget: gui.MapWidgetEx,
             parent: typing.Optional[QtWidgets.QWidget] = None
             ) -> None:
-        super().__init__(parent)
+        super().__init__(universe=universe, mapWidget=mapWidget, parent=parent)
 
-        self._universe = universe
         self._world: typing.Optional[astronomer.World] = None
         self._isUpdatingWorld = False
         self._syncedWorldId: typing.Optional[str] = None
 
         layout = gui.FormLayoutEx()
-        self._initNameControls(layout)
-        self._initAllegianceControls(layout)
-        self._initZoneControls(layout)
-        self._initUWPControls(layout)
-        self._initEconomicsControls(layout)
-        self._initCultureControls(layout)
-        self._initPBGControls(layout)
-        self._initSystemWorldsControls(layout)
-        self._initNobilitiesControls(layout)
-        self._initBasesControls(layout)
-        self._initTradeCodeControls(layout)
-        self._initAdditionalParameterControls(layout)
+        self._createNameControls(layout)
+        self._createAllegianceControls(layout)
+        self._createZoneControls(layout)
+        self._createUWPControls(layout)
+        self._createEconomicsControls(layout)
+        self._createCultureControls(layout)
+        self._createPBGControls(layout)
+        self._createSystemWorldsControls(layout)
+        self._createNobilitiesControls(layout)
+        self._createBasesControls(layout)
+        self._createTradeCodeControls(layout)
+        self._createStellarControls(layout)
+        self._createSophontPopulationControls(layout)
+        self._createRulingAllegianceControls(layout)
+        self._createOwningWorldControls(layout)
+        self._createColonyWorldControls(layout)
+
+        self._createActions()
+
+        self._syncControls()
+        self._syncActions()
 
         self.setLayout(layout)
 
-        azathoth.UniverseEditor.instance().addPostUpdateObserver(self._universeContentChanged)
+    def activateMode(self) -> None:
+        super().activateMode()
 
-        self._syncControlsToWorld()
+        self._attachMapWidget()
 
-    def __del__(self) -> None:
-        azathoth.UniverseEditor.instance().removeObserver(self._universeContentChanged)
+        self._syncControls()
+        self._syncActions()
+
+    def deactivateMode(self) -> None:
+        # Flush any delayed signals so they are processed before the
+        # mode change takes place
+        self._flushDelayedSignals()
+
+        super().deactivateMode()
+
+        self._detachMapWidget()
 
     def setUniverse(self, universe: azathoth.EditableUniverse) -> None:
         if universe is self._universe:
             return
 
-        self._universe = universe
-        self._world = None
-        self._syncControlsToWorld()
+        super().setUniverse(universe=universe)
+        self._syncControls()
 
-    def setWorld(self, world: typing.Optional[astronomer.World]) -> None:
-        if world is self._world:
-            return
-
-        self._world = world
-        self._syncControlsToWorld()
-
-    def _initNameControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createNameControls(self, layout: gui.FormLayoutEx) -> None:
         self._nameEdit = gui.LineEditEx()
         self._nameEdit.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
-        self._nameEdit.delayedTextEdited.connect(self._modifyWorld)
+        self._nameEdit.delayedTextEdited.connect(self._handleModifyWorld)
 
         layout.addRow('Name:', self._nameEdit)
 
-    def _initAllegianceControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createAllegianceControls(self, layout: gui.FormLayoutEx) -> None:
         self._allegianceComboBox = gui.AutoCompleteComboBox(allowNone=True)
         allegiances = sorted(
             self._universe.allegiances(),
             key=lambda a: a.name())
         for allegiance in allegiances:
             self._allegianceComboBox.addItem(allegiance.name(), allegiance)
-        self._allegianceComboBox.currentIndexChanged.connect(self._modifyWorld)
+        self._allegianceComboBox.currentIndexChanged.connect(self._handleModifyWorld)
 
         layout.addRow('Allegiance:', self._allegianceComboBox)
 
-    def _initZoneControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createZoneControls(self, layout: gui.FormLayoutEx) -> None:
         self._zoneComboBox = gui.AutoCompleteComboBox(allowNone=True)
         for zone in astronomer.ZoneType:
             self._zoneComboBox.addItem(astronomer.zoneTypeDescription(zone), zone)
-        self._zoneComboBox.currentIndexChanged.connect(self._modifyWorld)
+        self._zoneComboBox.currentIndexChanged.connect(self._handleModifyWorld)
 
         layout.addRow('Zone:', self._zoneComboBox)
 
-    def _initUWPControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createUWPControls(self, layout: gui.FormLayoutEx) -> None:
         model = _UWPStringModel()
 
         self._uwpEditWidget = _ElementLineEditWidget(model=model)
@@ -477,7 +488,7 @@ class WorldModeWidget(QtWidgets.QWidget):
         layout.addWidget(self._uwpElementsWidget)
         layout.setRowVisibility(self._uwpElementWidgetIndex, self._uwpEditWidget.expanded())
 
-    def _initEconomicsControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createEconomicsControls(self, layout: gui.FormLayoutEx) -> None:
         model = _EconomicsStringModel()
 
         self._economicsEditWidget = _ElementLineEditWidget(model=model)
@@ -493,8 +504,8 @@ class WorldModeWidget(QtWidgets.QWidget):
         layout.addWidget(self._economicsElementsWidget)
         layout.setRowVisibility(self._economicsElementWidgetIndex, self._economicsEditWidget.expanded())
 
-    def _initCultureControls(self, layout: gui.FormLayoutEx) -> None:
-        model = _EconomicsStringModel()
+    def _createCultureControls(self, layout: gui.FormLayoutEx) -> None:
+        model = _CultureStringModel()
 
         self._cultureEditWidget = _ElementLineEditWidget(model=model)
         self._cultureEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
@@ -509,23 +520,23 @@ class WorldModeWidget(QtWidgets.QWidget):
         layout.addWidget(self._cultureElementsWidget)
         layout.setRowVisibility(self._cultureElementWidgetIndex, self._cultureEditWidget.expanded())
 
-    def _initNobilitiesControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createNobilitiesControls(self, layout: gui.FormLayoutEx) -> None:
         self._nobilitiesChipList = gui.EnumChipList(
             enumType=astronomer.NobilityType,
             textMapping=astronomer.Nobilities.descriptionMap())
-        self._nobilitiesChipList.chipsEdited.connect(self._modifyWorld)
+        self._nobilitiesChipList.chipsEdited.connect(self._handleModifyWorld)
 
         layout.addRow('Nobilities:', self._nobilitiesChipList)
 
-    def _initBasesControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createBasesControls(self, layout: gui.FormLayoutEx) -> None:
         self._basesChipList = gui.EnumChipList(
             enumType=astronomer.BaseType,
             textMapping=astronomer.Bases.descriptionMap())
-        self._basesChipList.chipsEdited.connect(self._modifyWorld)
+        self._basesChipList.chipsEdited.connect(self._handleModifyWorld)
 
         layout.addRow('Bases:', self._basesChipList)
 
-    def _initPBGControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createPBGControls(self, layout: gui.FormLayoutEx) -> None:
         model = _PBGStringModel()
 
         self._pbgEditWidget = _ElementLineEditWidget(model=model)
@@ -541,56 +552,60 @@ class WorldModeWidget(QtWidgets.QWidget):
         layout.addWidget(self._pbgElementsWidget)
         layout.setRowVisibility(self._pbgElementWidgetIndex, self._pbgEditWidget.expanded())
 
-    def _initSystemWorldsControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createSystemWorldsControls(self, layout: gui.FormLayoutEx) -> None:
         self._systemWorldSpinBox = gui.NullableSpinBox()
         self._systemWorldSpinBox.setMinimum(0)
         self._systemWorldSpinBox.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
-        self._systemWorldSpinBox.delayedTextChanged.connect(self._modifyWorld)
+        self._systemWorldSpinBox.delayedTextChanged.connect(self._handleModifyWorld)
 
         layout.addRow('System Worlds:', self._systemWorldSpinBox)
 
-    def _initTradeCodeControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createTradeCodeControls(self, layout: gui.FormLayoutEx) -> None:
         self._tradeCodesChipList = gui.EnumChipList(
             enumType=traveller.TradeCode,
             textMapping=traveller.tradeCodeNameMap())
-        self._tradeCodesChipList.chipsEdited.connect(self._modifyWorld)
+        self._tradeCodesChipList.chipsEdited.connect(self._handleModifyWorld)
 
         layout.addRow('Trade Codes:', self._tradeCodesChipList)
 
-    def _initAdditionalParameterControls(self, layout: gui.FormLayoutEx) -> None:
+    def _createStellarControls(self, layout: gui.FormLayoutEx) -> None:
         self._stellarTable = gui.StellarTable()
-        self._stellarExpander = self._initParameterExpander(
+        self._stellarExpander = self._createParameterExpander(
             layout=layout,
             label='Stellar',
             table=self._stellarTable)
 
+    def _createSophontPopulationControls(self, layout: gui.FormLayoutEx) -> None:
         self._sophontPopulationTable = gui.SophontPopulationTable()
         self._sophontPopulationTable.setSophonts(self._universe.sophonts())
-        self._sophontPopulationExpander = self._initParameterExpander(
+        self._sophontPopulationExpander = self._createParameterExpander(
             layout=layout,
             label='Sophont Populations',
             table=self._sophontPopulationTable)
 
+    def _createRulingAllegianceControls(self, layout: gui.FormLayoutEx) -> None:
         self._rulingAllegianceTable = gui.RulingAllegianceTable()
         self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
-        self._rulingAllegianceExpander = self._initParameterExpander(
+        self._rulingAllegianceExpander = self._createParameterExpander(
             layout=layout,
             label='Ruling Allegiances',
             table=self._rulingAllegianceTable)
 
+    def _createOwningWorldControls(self, layout: gui.FormLayoutEx) -> None:
         self._owningWorldTable = gui.WorldReferenceTable(universe=self._universe)
-        self._owningWorldExpander = self._initParameterExpander(
+        self._owningWorldExpander = self._createParameterExpander(
             layout=layout,
             label='Owned By',
             table=self._owningWorldTable)
 
+    def _createColonyWorldControls(self, layout: gui.FormLayoutEx) -> None:
         self._colonyWorldTable = gui.WorldReferenceTable(universe=self._universe)
-        self._colonyWorldExpander = self._initParameterExpander(
+        self._colonyWorldExpander = self._createParameterExpander(
             layout=layout,
             label='Colonies',
             table=self._colonyWorldTable)
 
-    def _initParameterExpander(
+    def _createParameterExpander(
             self,
             layout: gui.FormLayoutEx,
             label: str,
@@ -600,51 +615,22 @@ class WorldModeWidget(QtWidgets.QWidget):
         expander.setContent(table)
         table.itemsChanged.connect(
             lambda: expander.setLabel(f'{label} ({table.itemCount()})'))
-        table.itemsEdited.connect(self._modifyWorld)
+        table.itemsEdited.connect(self._handleModifyWorld)
         layout.addRow(expander)
         return expander
 
-    def _handleUWPStringChanged(self, string: str) -> None:
-        self._uwpEditWidget.setString(string)
-        self._uwpElementsWidget.setString(string)
-        self._modifyWorld()
+    def _createActions(self) -> None:
+        self._AddWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.Plus), 'Add World', self)
+        self._AddWorldAction.triggered.connect(self._handleAddWorld)
+        self._AddWorldAction.setShortcut(QtGui.QKeySequence.StandardKey.Save)
+        self.addAction(self._AddWorldAction)
 
-    def _handleUWPExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._uwpElementWidgetIndex, expand)
+        self._DeleteWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.Cross), 'Delete World', self)
+        self._DeleteWorldAction.triggered.connect(self._handleDeleteWorld)
+        self._DeleteWorldAction.setShortcut(QtGui.QKeySequence.StandardKey.Save)
+        self.addAction(self._DeleteWorldAction)
 
-    def _handleEconomicsStringChanged(self, string: str) -> None:
-        self._economicsEditWidget.setString(string)
-        self._economicsElementsWidget.setString(string)
-        self._modifyWorld()
-
-    def _handleEconomicsExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._economicsElementWidgetIndex, expand)
-
-    def _handleCultureStringChanged(self, string: str) -> None:
-        self._cultureEditWidget.setString(string)
-        self._cultureElementsWidget.setString(string)
-        self._modifyWorld()
-
-    def _handleCultureExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._cultureElementWidgetIndex, expand)
-
-    def _handlePBGStringChanged(self, string: str) -> None:
-        self._pbgEditWidget.setString(string)
-        self._pbgElementsWidget.setString(string)
-        self._modifyWorld()
-
-    def _handlePBGExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._pbgElementWidgetIndex, expand)
-
-    def _syncControlsToWorld(self) -> None:
+    def _syncControls(self) -> None:
         hasWorld = self._world is not None
         worldId = self._world.entityId() if self._world else None
         worldChanged = worldId != self._syncedWorldId
@@ -760,8 +746,154 @@ class WorldModeWidget(QtWidgets.QWidget):
         finally:
             self._isUpdatingWorld = False
 
-    _ModifyCount = 0
-    def _modifyWorld(self) -> None:
+    def _syncActions(self) -> None:
+        hasSelectedHex = self._mapHexSelection() is not None
+        hasSelectedWorld = self._world is not None
+        self._AddWorldAction.setEnabled(hasSelectedHex and not hasSelectedWorld)
+        self._DeleteWorldAction.setEnabled(hasSelectedWorld)
+
+    # TODO: This is hacky
+    def _flushDelayedSignals(self) -> None:
+        self._nameEdit.flushDelayedSignals()
+        self._allegianceComboBox.flushDelayedSignals()
+        self._zoneComboBox.flushDelayedSignals()
+        self._uwpEditWidget.flushDelayedSignals()
+        #self._uwpElementsWidget.flushDelayedSignals()
+        self._economicsEditWidget.flushDelayedSignals()
+        #self._economicsElementsWidget.flushDelayedSignals()
+        self._cultureEditWidget.flushDelayedSignals()
+        #self._cultureElementsWidget.flushDelayedSignals()
+        self._pbgEditWidget.flushDelayedSignals()
+        #self._pbgElementsWidget.flushDelayedSignals()
+        self._systemWorldSpinBox.flushDelayedSignals()
+        #self._nobilitiesChipList.flushDelayedSignals()
+        #self._basesChipList.flushDelayedSignals()
+        #self._tradeCodesChipList.flushDelayedSignals()
+        #self._sophontPopulationTable.flushDelayedSignals()
+        #self._sophontPopulationTable.flushDelayedSignals()
+        #self._rulingAllegianceTable.flushDelayedSignals()
+        #self._rulingAllegianceTable.flushDelayedSignals()
+        #self._owningWorldTable.flushDelayedSignals()
+        #self._owningWorldTable.flushDelayedSignals()
+        #self._colonyWorldTable.flushDelayedSignals()
+        #self._colonyWorldTable.flushDelayedSignals()
+        #self._stellarTable.flushDelayedSignals()
+
+    def _handleUWPStringChanged(self, string: str) -> None:
+        self._uwpEditWidget.setString(string)
+        self._uwpElementsWidget.setString(string)
+        self._handleModifyWorld()
+
+    def _handleUWPExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._uwpElementWidgetIndex, expand)
+
+    def _handleEconomicsStringChanged(self, string: str) -> None:
+        self._economicsEditWidget.setString(string)
+        self._economicsElementsWidget.setString(string)
+        self._handleModifyWorld()
+
+    def _handleEconomicsExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._economicsElementWidgetIndex, expand)
+
+    def _handleCultureStringChanged(self, string: str) -> None:
+        self._cultureEditWidget.setString(string)
+        self._cultureElementsWidget.setString(string)
+        self._handleModifyWorld()
+
+    def _handleCultureExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._cultureElementWidgetIndex, expand)
+
+    def _handlePBGStringChanged(self, string: str) -> None:
+        self._pbgEditWidget.setString(string)
+        self._pbgElementsWidget.setString(string)
+        self._handleModifyWorld()
+
+    def _handlePBGExpandToggled(self, expand: bool) -> None:
+        layout = self.layout()
+        if isinstance(layout, gui.FormLayoutEx):
+            layout.setRowVisibility(self._pbgElementWidgetIndex, expand)
+
+    # TODO: Update items in allegiance combo box is allegiances change
+    def _handleUniverseContentChanged(
+            self,
+            universe: azathoth.EditableUniverse,
+            changeEvent: azathoth.ChangeEvent
+            ) -> None:
+        if universe is not self._universe:
+            return
+
+        self._sophontPopulationTable.setSophonts(self._universe.sophonts())
+        self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
+
+        world = self._mapWorldSelection()
+        if world is self._world:
+            return
+
+        self._world = world
+        self._syncControls()
+        self._syncActions()
+
+    def _handleMapSelectionChanged(self) -> None:
+        selectedWorld = self._mapWorldSelection()
+        if selectedWorld is self._world:
+            return
+
+        self._world = selectedWorld
+        self._syncControls()
+        self._syncActions()
+
+    def _handleAddWorld(self) -> None:
+        selectedHex = self._mapHexSelection()
+        if selectedHex is None:
+            gui.MessageBoxEx.information(
+                parent=self,
+                text='Select a hex to place the world in')
+            return
+
+        try:
+            newWorld = astronomer.World(
+                hex=selectedHex,
+                orbit=0) # TODO: Not sure what the default orbit should be
+            azathoth.UniverseEditor.instance().executeCommand(
+                command=azathoth.CreateWorldCommand(
+                    universe=self._universe,
+                    world=newWorld))
+            self.commandExecuted.emit()
+        except Exception as ex:
+            message = 'An error occurred when adding a new world'
+            logging.critical(message, exc_info=ex)
+            gui.MessageBoxEx.critical(
+                parent=self,
+                text=message,
+                exception=ex)
+            return
+
+    def _handleDeleteWorld(self) -> None:
+        if self._world is None:
+            return
+
+        try:
+            azathoth.UniverseEditor.instance().executeCommand(
+                command=azathoth.DeleteWorldCommand(
+                    universe=self._universe,
+                    world=self._world))
+            self.commandExecuted.emit()
+        except Exception as ex:
+            message = 'An error occurred when adding a new world'
+            logging.critical(message, exc_info=ex)
+            gui.MessageBoxEx.critical(
+                parent=self,
+                text=message,
+                exception=ex)
+            return
+
+    def _handleModifyWorld(self) -> None:
         if self._isUpdatingWorld:
             # Don't generate the modify command if this function was called
             # due to controls emitting signals while they're being synced to
@@ -772,10 +904,10 @@ class WorldModeWidget(QtWidgets.QWidget):
             return
 
         try:
-            # TODO: Pull variables from controls
             modifiedWorld = astronomer.World(
                 entityId=self._world.entityId(),
                 hex=self._world.hex(),
+                orbit=self._world.orbit(),
                 name=self._nameEdit.text() if self._nameEdit.text() else None,
                 allegiance=self._allegianceComboBox.currentUserData(),
                 zone=self._zoneComboBox.currentUserData(),
@@ -791,14 +923,13 @@ class WorldModeWidget(QtWidgets.QWidget):
                 sophontPopulations=self._sophontPopulationTable.sophontPopulations(),
                 rulingAllegiances=self._rulingAllegianceTable.rulingAllegiances(),
                 owningWorldRefs=self._owningWorldTable.worldReferences(),
-                colonyWorldRefs=self._colonyWorldTable.worldReferences())
+                colonyWorldRefs=self._colonyWorldTable.worldReferences(),
+                # TODO: allow modifying research stations and remarks
+                researchStations=self._world.researchStations(),
+                customRemarks=self._world.customRemarks())
 
             if self._world.isEquivalentTo(modifiedWorld):
                 return # The world hasn't changed so nothing to do
-
-            # TODO: Remove debug code
-            WorldModeWidget._ModifyCount += 1
-            print(f'Modify {WorldModeWidget._ModifyCount}')
 
             azathoth.UniverseEditor.instance().executeCommand(
                 command=azathoth.ModifyWorldCommand(
@@ -814,26 +945,21 @@ class WorldModeWidget(QtWidgets.QWidget):
                 exception=ex)
             return
 
-    # TODO: Update items in allegiance combo box is allegiances change
-    def _universeContentChanged(
-            self,
-            universe: azathoth.EditableUniverse,
-            changeEvent: azathoth.ChangeEvent
-            ) -> None:
-        if universe is not self._universe:
-            return
+    def _mapHexSelection(self) -> typing.Optional[astronomer.HexPosition]:
+        selection = self._mapWidget.selectedHexes()
+        return selection[0] if selection else None
 
-        self._sophontPopulationTable.setSophonts(self._universe.sophonts())
-        self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
-        if self._world is None:
-            return
+    def _mapWorldSelection(self) -> typing.Optional[astronomer.World]:
+        selectedHex = self._mapHexSelection()
+        if selectedHex is None:
+            return None
+        return self._universe.worldByPosition(selectedHex)
 
-        world = self._universe.entityById(self._world.entityId())
-        if world is self._world:
-            return
+    def _attachMapWidget(self) -> None:
+        self._mapWidget.setSelectionMode(gui.MapWidgetEx.SelectionMode.SingleSelection)
+        self._mapWidget.setSelectionCategory(gui.MapWidgetEx.SelectionCategory.HexSelection)
+        self._mapWidget.enableDeadSpaceSelection(True)
+        self._mapWidget.selectionChanged.connect(self._handleMapSelectionChanged)
 
-        if not isinstance(world, astronomer.World):
-            world = None
-
-        self._world = world
-        self._syncControlsToWorld()
+    def _detachMapWidget(self) -> None:
+        self._mapWidget.selectionChanged.disconnect(self._handleMapSelectionChanged)

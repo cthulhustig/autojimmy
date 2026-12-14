@@ -6,10 +6,10 @@ import typing
 class Sophont(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             name: str,
             code: str,
-            isMajor: bool
+            isMajor: bool,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

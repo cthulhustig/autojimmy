@@ -601,7 +601,7 @@ class SchemaDb(object):
         self,
         cursor: sqlite3.Cursor,
         tableName: str,
-        rows: typing.Collection[typing.Mapping[str, typing.Union[str, int, float, bool, None]]],
+        rows: typing.Sequence[typing.Mapping[str, typing.Union[str, int, float, bool, None]]],
         replaceIfExists: bool = True
         ) -> None: ...
     @typing.overload
@@ -609,7 +609,7 @@ class SchemaDb(object):
         self,
         cursor: sqlite3.Cursor,
         tableName: str,
-        rows: typing.Collection[typing.Sequence[typing.Union[str, int, float, bool, None]]],
+        rows: typing.Sequence[typing.Sequence[typing.Union[str, int, float, bool, None]]],
         columnOrder: typing.Sequence[str],
         replaceIfExists: bool = True
         ) -> None: ...
@@ -619,8 +619,8 @@ class SchemaDb(object):
             cursor: sqlite3.Cursor,
             tableName: str,
             rows: typing.Union[
-                typing.Collection[typing.Mapping[str, typing.Union[str, int, float, bool, None]]],
-                typing.Collection[typing.Sequence[typing.Union[str, int, float, bool, None]]]],
+                typing.Sequence[typing.Mapping[str, typing.Union[str, int, float, bool, None]]],
+                typing.Sequence[typing.Sequence[typing.Union[str, int, float, bool, None]]]],
             columnOrder: typing.Optional[typing.Sequence[str]] = None,
             replaceIfExists: bool = True
             ) -> None:
@@ -712,8 +712,8 @@ class SchemaDb(object):
             tableName: str,
             where: typing.Optional[str] = None,
             parameters: typing.Optional[typing.Union[
-                typing.Collection[typing.Mapping[str, typing.Union[str, int, float, bool, None]]],
-                typing.Collection[typing.Sequence[typing.Union[str, int, float, bool, None]]]]] = None,
+                typing.Sequence[typing.Mapping[str, typing.Union[str, int, float, bool, None]]],
+                typing.Sequence[typing.Sequence[typing.Union[str, int, float, bool, None]]]]] = None,
             ) -> None:
         columnNameToColumnDef = self._tableNameToColumns.get(tableName)
         if columnNameToColumnDef is None:

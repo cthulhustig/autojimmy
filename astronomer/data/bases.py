@@ -130,6 +130,9 @@ _MilitaryBaseTypes = [
 def codeToBaseTypes(code: str) -> typing.Optional[typing.Collection[BaseType]]:
     return  _CodeToBaseTypeMap.get(code)
 
+def baseTypeToCode(type: BaseType) -> typing.Optional[str]:
+    return _BaseTypeToCodeMap.get(type)
+
 class Bases(object):
     def __init__(
             self,

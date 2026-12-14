@@ -9,12 +9,12 @@ import typing
 class RegionLabel(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             worldX: float,
             worldY: float,
             text: typing.Optional[str] = None,
             show: bool = True,
-            wrap: bool = False
+            wrap: bool = False,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 
@@ -58,10 +58,10 @@ class RegionLabel(astronomer.Entity):
 class Region(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             hexes: typing.Sequence[astronomer.HexPosition],
             colour: typing.Optional[str] = None,
             labels: typing.Optional[typing.Collection[RegionLabel]] = None,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

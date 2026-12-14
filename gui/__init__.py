@@ -10,6 +10,7 @@ from .common.widgets import *
 from .common.tablewidgetex import *
 from .common.togglablewidget import *
 from .common.windowwidget import *
+from .common.mainwindowex import *
 from .common.dialogex import *
 from .common.filedialogex import *
 from .common.formlayoutex import *
@@ -78,6 +79,7 @@ from .universe.createuniversedialog import *
 from .universe.universemanagerdialog import *
 from .universe.universeselectdialog import *
 from .universe.worldparameterwidgets import *
+from .universe.modewidget import *
 from .universe.worldmodewidget import *
 from .universe.customuniversewindow import *
 from .trader.tooltips import *

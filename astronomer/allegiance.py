@@ -6,7 +6,6 @@ import typing
 class Allegiance(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             name: str,
             code: str,
             legacyCode: typing.Optional[str] = None,
@@ -15,7 +14,8 @@ class Allegiance(astronomer.Entity):
             routeStyle: typing.Optional[astronomer.LineStyle] = None,
             routeWidth: typing.Optional[float] = None,
             borderColour: typing.Optional[str] = None,
-            borderStyle: typing.Optional[astronomer.LineStyle] = None
+            borderStyle: typing.Optional[astronomer.LineStyle] = None,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

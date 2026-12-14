@@ -246,6 +246,7 @@ class DefaultEntityFactory(EntityFactoryInterface):
             self,
             entityId: str,
             hex: astronomer.HexPosition,
+            orbit: int,
             name: typing.Optional[str] = None,
             allegiance: typing.Optional[astronomer.Allegiance] = None,
             zone: typing.Optional[astronomer.ZoneType] = None,
@@ -268,6 +269,7 @@ class DefaultEntityFactory(EntityFactoryInterface):
         return astronomer.World(
             entityId=entityId,
             hex=hex,
+            orbit=orbit,
             name=name,
             allegiance=allegiance,
             zone=zone,

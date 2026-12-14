@@ -251,10 +251,13 @@ def tradeCodes(tradeCodeStrings: typing.Iterable[str]) -> typing.List[TradeCode]
             tradeCodes.append(tradeCode)
     return tradeCodes
 
-def tradeCodeString(tradeCode: TradeCode) -> str:
+def tradeCodeToString(tradeCode: TradeCode) -> str:
     return _TradeCodeStringMap[tradeCode]
 
-def tradeCodeStrings(tradeCodes: typing.Iterable[TradeCode]) -> typing.List[str]:
+def stringToTradeCode(string: str) -> TradeCode:
+    return _StringToTradeCodeMap[string]
+
+def tradeCodesToStrings(tradeCodes: typing.Iterable[TradeCode]) -> typing.List[str]:
     tradeCodeStrings = []
     for tradeCode in tradeCodes:
         tradeCodeStrings.append(_TradeCodeStringMap[tradeCode])

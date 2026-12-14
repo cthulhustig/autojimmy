@@ -430,7 +430,7 @@ class ImportSectorDialog(gui.DialogEx):
         rawRemarks = rawWorld.remarks()
         rawTradeCodes = rawRemarks.tradeCodes() if rawRemarks else None
 
-        rawTradeCodes = traveller.tradeCodeStrings(traveller.calculateTradeCodes(
+        rawTradeCodes = traveller.tradeCodesToStrings(traveller.calculateTradeCodes(
             uwp=survey.formatUWPString(
                 starport=rawUWP.starport(),
                 worldSize=rawUWP.worldSize(),

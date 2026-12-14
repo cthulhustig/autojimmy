@@ -2,6 +2,7 @@ import astronomer
 import azathoth
 import common
 import logging
+import multiverse
 import threading
 import typing
 
@@ -15,7 +16,7 @@ class UniverseEditor(object):
     _entityFactory = azathoth.EditableEntityFactory()
     _universe: azathoth.EditableUniverse = None
     _undoStack = azathoth.UndoRedoStack(maxDepth=_UndoStackSize)
-    _modifiedSectors = set[str]()
+    _dbChangeTracker = azathoth.DbChangeTracker()
 
     def __init__(self) -> None:
         raise RuntimeError('Call instance() instead')
@@ -33,7 +34,7 @@ class UniverseEditor(object):
     def universe(self) -> azathoth.EditableUniverse:
         return self._universe
 
-    def loadUniverse(
+    def load(
             self,
             universeId: str,
             progress: typing.Optional[common.ProgressTracker] = None
@@ -45,11 +46,26 @@ class UniverseEditor(object):
             universeId=universeId,
             entityFactory=self._entityFactory,
             progress=progress)
+        self._universeDb = multiverse.UniverseManager.instance().universeDbById(
+            id=self._universe.id())
 
-        # Clear undo stack of content from the previous universe
+        # Clear undo stack and change tracker of content from the previous universe
         self._undoStack.clear()
+        self._dbChangeTracker.clear()
 
         astronomer.WorldManager.instance().setUniverse(universe=self._universe)
+
+    def save(self) -> None:
+        if self._universe is None:
+            raise RuntimeError('No universe loaded')
+
+        if not self._dbChangeTracker.isModified():
+            return
+
+        self._dbChangeTracker.flushChanges(self._universeDb)
+
+    def isModified(self) -> bool:
+        return self._dbChangeTracker.isModified()
 
     def entityFactory(self) -> azathoth.EditableEntityFactory:
         return self._entityFactory
@@ -67,12 +83,6 @@ class UniverseEditor(object):
     def executeCommand(self, command: azathoth.EditCommandInterface) -> None:
         self._applyCommand(command=command)
         self._undoStack.push(command=command)
-
-    def saveChanges(self) -> None:
-        pass
-
-    def revertChanges(self) -> None:
-        pass
 
     def canUndo(self) -> bool:
         return self._undoStack.canUndo()
@@ -97,6 +107,7 @@ class UniverseEditor(object):
             errorMsg='Editor observer threw an exception when handling pre change notification')
 
         command.applyChanges()
+        self._dbChangeTracker.applyChange(changeEvent)
 
         self._notifyObservers(
             observers=self._postUpdateObservers,
@@ -112,6 +123,7 @@ class UniverseEditor(object):
             errorMsg='Editor observer threw an exception when handling pre revert notification')
 
         command.revertChanges()
+        self._dbChangeTracker.applyChange(changeEvent)
 
         self._notifyObservers(
             observers=self._postUpdateObservers,

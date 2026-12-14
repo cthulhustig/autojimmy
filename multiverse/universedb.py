@@ -251,6 +251,9 @@ class TableRows(object):
     def extend(self, rows: typing.Iterable[typing.Sequence[typing.Union[str, int, float, bool, None]]]) -> None:
         self._rows.extend(rows)
 
+    def isEmpty(self) -> bool:
+        return len(self._rows) <= 0
+
 # TODO: I'm not sure this existing will make logical sense once I've
 # finished moving stuff to the universe
 class SectorInfo(object):
@@ -590,39 +593,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbAllegiance]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadAllegiances(
+            return self._readAllegiances(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadAllegiances(
+                return self._readAllegiances(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveAllegiances(
             self,
-            allegiances: typing.Collection[multiverse.DbAllegiance],
+            allegiances: typing.Sequence[multiverse.DbAllegiance],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            return self._saveAllegiances(
+            return self._writeAllegiances(
                 cursor=connection.cursor(),
                 allegiances=allegiances,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._saveAllegiances(
+                return self._writeAllegiances(
                     cursor=connection.cursor(),
                     allegiances=allegiances,
                     progress=progress)
 
     def deleteAllegiances(
             self,
-            allegianceIds: typing.Collection[str],
+            allegianceIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -656,13 +659,13 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbSophont]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadSophonts(
+            return self._readSophonts(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadSophonts(
+                return self._readSophonts(
                     cursor=connection.cursor(),
                     progress=progress)
 
@@ -674,21 +677,21 @@ class UniverseDb(object):
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            return self._saveSophonts(
+            return self._writeSophonts(
                 cursor=connection.cursor(),
                 sophonts=sophonts,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._saveSophonts(
+                return self._writeSophonts(
                     cursor=connection.cursor(),
                     sophonts=sophonts,
                     progress=progress)
 
     def deleteSophonts(
             self,
-            sophontIds: typing.Collection[str],
+            sophontIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -736,39 +739,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbSector]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadSectors(
+            return self._readSectors(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadSectors(
+                return self._readSectors(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveSectors(
             self,
-            sectors: typing.Collection[multiverse.DbSector],
+            sectors: typing.Sequence[multiverse.DbSector],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            self._saveSectors(
+            self._writeSectors(
                 cursor=connection.cursor(),
                 sectors=sectors,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                self._saveSectors(
+                self._writeSectors(
                     cursor=connection.cursor(),
                     sectors=sectors,
                     progress=progress)
 
     def deleteSectors(
             self,
-            sectorIds: typing.Collection[str],
+            sectorIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -802,39 +805,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbSystem]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadSystems(
+            return self._readSystems(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadSystems(
+                return self._readSystems(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveSystems(
             self,
-            systems: typing.Collection[multiverse.DbSystem],
+            systems: typing.Sequence[multiverse.DbSystem],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            self._saveSystems(
+            self._writeSystems(
                 cursor=connection.cursor(),
                 systems=systems,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                self._saveSystems(
+                self._writeSystems(
                     cursor=connection.cursor(),
                     systems=systems,
                     progress=progress)
 
     def deleteSystems(
             self,
-            systemIds: typing.Collection[str],
+            systemIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -848,6 +851,32 @@ class UniverseDb(object):
                 self._deleteSystems(
                     cursor=connection.cursor(),
                     systemIds=systemIds)
+
+    def updateSystems(
+            self,
+            writeSystems: typing.Optional[typing.Sequence[multiverse.DbSystem]] = None,
+            deleteIds: typing.Optional[typing.Sequence[str]] = None,
+            transaction: typing.Optional[database.Transaction] = None
+            ) -> None:
+        if transaction != None:
+            connection = transaction.connection()
+            cursor = connection.cursor()
+            self._deleteSystems(
+                cursor=cursor,
+                systemIds=deleteIds)
+            self._writeSystems(
+                cursor=cursor,
+                systems=writeSystems)
+        else:
+            with self.createTransaction() as transaction:
+                connection = transaction.connection()
+                cursor = connection.cursor()
+                self._deleteSystems(
+                    cursor=cursor,
+                    systemIds=deleteIds)
+                self._writeSystems(
+                    cursor=cursor,
+                    systems=writeSystems)
 
     def countRoutes(
             self,
@@ -868,39 +897,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbRoute]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadRoutes(
+            return self._readRoutes(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadRoutes(
+                return self._readRoutes(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveRoutes(
             self,
-            routes: typing.Collection[multiverse.DbRoute],
+            routes: typing.Sequence[multiverse.DbRoute],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            self._saveRoutes(
+            self._writeRoutes(
                 cursor=connection.cursor(),
                 routes=routes,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                self._saveRoutes(
+                self._writeRoutes(
                     cursor=connection.cursor(),
                     routes=routes,
                     progress=progress)
 
     def deleteRoutes(
             self,
-            routeIds: typing.Collection[str],
+            routeIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -934,39 +963,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbBorder]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadBorders(
+            return self._readBorders(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadBorders(
+                return self._readBorders(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveBorders(
             self,
-            borders: typing.Collection[multiverse.DbBorder],
+            borders: typing.Sequence[multiverse.DbBorder],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            self._saveBorders(
+            self._writeBorders(
                 cursor=connection.cursor(),
                 borders=borders,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                self._saveBorders(
+                self._writeBorders(
                     cursor=connection.cursor(),
                     borders=borders,
                     progress=progress)
 
     def deleteBorders(
             self,
-            borderIds: typing.Collection[str],
+            borderIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -1000,39 +1029,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbRegion]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadRegions(
+            return self._readRegions(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadRegions(
+                return self._readRegions(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveRegions(
             self,
-            regions: typing.Collection[multiverse.DbRegion],
+            regions: typing.Sequence[multiverse.DbRegion],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            self._saveRegions(
+            self._writeRegions(
                 cursor=connection.cursor(),
                 regions=regions,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                self._saveRegions(
+                self._writeRegions(
                     cursor=connection.cursor(),
                     regions=regions,
                     progress=progress)
 
     def deleteRegions(
             self,
-            RegionIds: typing.Collection[str],
+            RegionIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -1066,39 +1095,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbMapLabel]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadMapLabels(
+            return self._readMapLabels(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadMapLabels(
+                return self._readMapLabels(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveMapLabels(
             self,
-            labels: typing.Collection[multiverse.DbMapLabel],
+            labels: typing.Sequence[multiverse.DbMapLabel],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            return self._saveMapLabels(
+            return self._writeMapLabels(
                 cursor=connection.cursor(),
                 labels=labels,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._saveMapLabels(
+                return self._writeMapLabels(
                     cursor=connection.cursor(),
                     labels=labels,
                     progress=progress)
 
     def deleteMapLabels(
             self,
-            labelIds: typing.Collection[str],
+            labelIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -1132,39 +1161,39 @@ class UniverseDb(object):
             ) -> typing.List[multiverse.DbMapLabel]:
         if transaction != None:
             connection = transaction.connection()
-            return self._loadMapVectors(
+            return self._readMapVectors(
                 cursor=connection.cursor(),
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._loadMapVectors(
+                return self._readMapVectors(
                     cursor=connection.cursor(),
                     progress=progress)
 
     def saveMapVectors(
             self,
-            vectors: typing.Collection[multiverse.DbMapVector],
+            vectors: typing.Sequence[multiverse.DbMapVector],
             transaction: typing.Optional[database.Transaction] = None,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if transaction != None:
             connection = transaction.connection()
-            return self._saveMapVectors(
+            return self._writeMapVectors(
                 cursor=connection.cursor(),
                 vectors=vectors,
                 progress=progress)
         else:
             with self.createTransaction() as transaction:
                 connection = transaction.connection()
-                return self._saveMapVectors(
+                return self._writeMapVectors(
                     cursor=connection.cursor(),
                     vectors=vectors,
                     progress=progress)
 
     def deleteMapVectors(
             self,
-            vectorIds: typing.Collection[str],
+            vectorIds: typing.Sequence[str],
             transaction: typing.Optional[database.Transaction] = None
             ) -> None:
         if transaction != None:
@@ -1267,7 +1296,7 @@ class UniverseDb(object):
             ) -> int:
         return self._database.rowCount(cursor=cursor, tableName=tableMapping.tableName())
 
-    def _loadTableRows(
+    def _readTableRows(
             self,
             cursor: sqlite3.Cursor,
             tableName: str,
@@ -1635,21 +1664,21 @@ class UniverseDb(object):
         return tuples
 
     @typing.overload
-    def _loadTableObjects(
+    def _readTableObjects(
             self,
             cursor: sqlite3.Cursor,
             tableMapping: ObjectTableMapping,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbObject]: ...
     @typing.overload
-    def _loadTableObjects(
+    def _readTableObjects(
             self,
             cursor: sqlite3.Cursor,
             tableMapping: RawTableMapping,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[typing.Tuple[typing.Any, ...]]: ...
 
-    def _loadTableObjects(
+    def _readTableObjects(
             self,
             cursor: sqlite3.Cursor,
             tableMapping: TableMapping,
@@ -1667,7 +1696,7 @@ class UniverseDb(object):
         if tablesToLoad:
             tableNameToRows = {}
             for tableName in tablesToLoad:
-                tableNameToRows[tableName] = self._loadTableRows(
+                tableNameToRows[tableName] = self._readTableRows(
                     cursor=cursor,
                     tableName=tableName,
                     progress=progress.createChild(weight=taskWeight) if progress is not None else None)
@@ -1689,7 +1718,7 @@ class UniverseDb(object):
     def _mapObjectsToTable(
             self,
             tableMapping: ObjectTableMapping,
-            objects: typing.Collection[multiverse.DbObject],
+            objects: typing.Sequence[multiverse.DbObject],
             tableNameToRows: typing.OrderedDict[str, TableRows],
             ) -> None:
         isDerivedObject = isinstance(tableMapping, DerivedObjectMapping)
@@ -1783,7 +1812,7 @@ class UniverseDb(object):
     def _mapRawToTable(
             self,
             tableMapping: RawTableMapping,
-            objects: typing.Collection[typing.Sequence[typing.Union[str, int, float, bool, None]]],
+            objects: typing.Sequence[typing.Sequence[typing.Union[str, int, float, bool, None]]],
             tableNameToRows: typing.OrderedDict[str, TableRows],
             parentColumnName: typing.Optional[str] = None,
             parentColumnValue: typing.Optional[str] = None
@@ -1807,14 +1836,14 @@ class UniverseDb(object):
         else:
             rows.extend((*obj, ) for obj in objects)
 
-    def _saveTableRows(
+    def _writeTableRows(
             self,
             cursor: sqlite3.Cursor,
             tableName: str,
             tableRows: TableRows,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
-        if not tableRows:
+        if tableRows.isEmpty():
             if progress is not None:
                 progress.complete()
             return
@@ -1844,13 +1873,13 @@ class UniverseDb(object):
             if localProgress is not None:
                 localProgress.advance()
 
-    def _saveTableObjects(
+    def _writeTableObjects(
             self,
             cursor: sqlite3.Cursor,
             tableMapping: TableMapping,
             objects: typing.Union[
-                typing.Collection[multiverse.DbObject],
-                typing.Collection[typing.Sequence[typing.Union[str, int, float, bool, None]]]],
+                typing.Sequence[multiverse.DbObject],
+                typing.Sequence[typing.Sequence[typing.Union[str, int, float, bool, None]]]],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not objects:
@@ -1897,7 +1926,7 @@ class UniverseDb(object):
                 localProgress.advance()
 
         for tableName, tableRows in tableNameToRows.items():
-            self._saveTableRows(
+            self._writeTableRows(
                 cursor=cursor,
                 tableName=tableName,
                 tableRows=tableRows,
@@ -1955,31 +1984,31 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbAllegiance])
 
-    def _loadAllegiances(
+    def _readAllegiances(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbAllegiance]:
-        logging.debug(f'UniverseDb loading allegiances from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading allegiances from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbAllegiance],
             progress=progress)
 
-    def _saveAllegiances(
+    def _writeAllegiances(
             self,
             cursor: sqlite3.Cursor,
-            allegiances: typing.Collection[multiverse.DbAllegiance],
+            allegiances: typing.Sequence[multiverse.DbAllegiance],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not allegiances:
             return
 
         for allegiance in allegiances:
-            logging.debug(f'UniverseDb saving allegiance {allegiance.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing allegiance {allegiance.id()!r} to universe {self._universePath!r}')
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbAllegiance],
             objects=allegiances,
@@ -1988,7 +2017,7 @@ class UniverseDb(object):
     def _deleteAllegiances(
             self,
             cursor: sqlite3.Cursor,
-            allegianceIds: typing.Collection[str]
+            allegianceIds: typing.Sequence[str]
             ) -> None:
         if not allegianceIds:
             return
@@ -2044,31 +2073,31 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSophont])
 
-    def _loadSophonts(
+    def _readSophonts(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbSophont]:
-        logging.debug(f'UniverseDb loading sophonts from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading sophonts from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSophont],
             progress=progress)
 
-    def _saveSophonts(
+    def _writeSophonts(
             self,
             cursor: sqlite3.Cursor,
-            sophonts: typing.Collection[multiverse.DbSophont],
+            sophonts: typing.Sequence[multiverse.DbSophont],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not sophonts:
             return
 
         for sophont in sophonts:
-            logging.debug(f'UniverseDb saving sophont {sophont.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing sophont {sophont.id()!r} to universe {self._universePath!r}')
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSophont],
             objects=sophonts,
@@ -2077,7 +2106,7 @@ class UniverseDb(object):
     def _deleteSophonts(
             self,
             cursor: sqlite3.Cursor,
-            sophontIds: typing.Collection[str]
+            sophontIds: typing.Sequence[str]
             ) -> None:
         if not sophontIds:
             return
@@ -2298,43 +2327,41 @@ class UniverseDb(object):
                 abbreviation=row['abbreviation']))
         return sectorList
 
-    def _loadSectors(
+    def _readSectors(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbSector]:
-        logging.debug(f'UniverseDb loading sectors from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading sectors from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSector],
             progress=progress)
 
-    def _saveSectors(
+    def _writeSectors(
             self,
             cursor: sqlite3.Cursor,
-            sectors: typing.Collection[multiverse.DbSector],
+            sectors: typing.Sequence[multiverse.DbSector],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not sectors:
             return
 
         for sector in sectors:
-            logging.debug(f'UniverseDb saving sophont {sector.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing sophont {sector.id()!r} to universe {self._universePath!r}')
 
-        # Any existing sectors with the same id or sector position as a sector
-        # being saved should be deleted before the new sectors are inserted.
-        # This handles two cases:
-        # - Existing sectors that have been updated
-        # - Sectors that have been moved to a location that already has a
-        #   sector in it
+        # Delete systems that are already in the database. This is done
+        # so cascade deletes will handle removing old, out of date data
+        # from sub tables. A fresh copy of the data will be inserted
+        # when saving the updated objects
         self._database.deleteMany(
             cursor=cursor,
             tableName=UniverseDb._SectorsTableName,
-            where='id == ? OR (sector_x == ? AND sector_y == ?)',
-            parameters=((s.id(), s.sectorX(), s.sectorY()) for s in sectors))
+            where='id == ?',
+            parameters=((s.id(),) for s in sectors))
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSector],
             objects=sectors,
@@ -2343,7 +2370,7 @@ class UniverseDb(object):
     def _deleteSectors(
             self,
             cursor: sqlite3.Cursor,
-            sectorIds: typing.Collection[str]
+            sectorIds: typing.Sequence[str]
             ) -> None:
         if not sectorIds:
             return
@@ -2418,7 +2445,7 @@ class UniverseDb(object):
                 database.ColumnDef(columnName='system_id', columnType=database.ColumnDef.ColumnType.Text, isNullable=False,
                             foreignTableName=UniverseDb._SystemsTableName, foreignColumnName='id',
                             foreignDeleteOp=database.ColumnDef.ForeignKeyDeleteOp.Cascade),
-                database.ColumnDef(columnName='orbit_index', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False),
+                database.ColumnDef(columnName='orbit_index', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False, minValue=0),
                 database.ColumnDef(columnName='name', columnType=database.ColumnDef.ColumnType.Text, isNullable=True),
                 database.ColumnDef(columnName='notes', columnType=database.ColumnDef.ColumnType.Text, isNullable=True)])
 
@@ -2749,43 +2776,41 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSystem])
 
-    def _loadSystems(
+    def _readSystems(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbSystem]:
-        logging.debug(f'UniverseDb loading systems from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading systems from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSystem],
             progress=progress)
 
-    def _saveSystems(
+    def _writeSystems(
             self,
             cursor: sqlite3.Cursor,
-            systems: typing.Collection[multiverse.DbSystem],
+            systems: typing.Sequence[multiverse.DbSystem],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not systems:
             return
 
         for system in systems:
-            logging.debug(f'UniverseDb saving system {system.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing system {system.id()!r} to universe {self._universePath!r}')
 
-        # Any existing systems with the same id or hex position as a system
-        # being saved should be deleted before the new systems are inserted.
-        # This handles two cases:
-        # - Existing systems that have been updated
-        # - Systems that have been moved to a location that already has a
-        #   system in it
+        # Delete systems that are already in the database. This is done
+        # so cascade deletes will handle removing old, out of date data
+        # from sub tables. A fresh copy of the data will be inserted
+        # when saving the updated objects
         self._database.deleteMany(
             cursor=cursor,
             tableName=UniverseDb._SystemsTableName,
-            where='id == ? OR (hex_x == ? AND hex_y == ?)',
-            parameters=((s.id(), s.hexX(), s.hexY()) for s in systems))
+            where='id == ?',
+            parameters=((s.id(),) for s in systems))
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbSystem],
             objects=systems,
@@ -2794,7 +2819,7 @@ class UniverseDb(object):
     def _deleteSystems(
             self,
             cursor: sqlite3.Cursor,
-            systemIds: typing.Collection[str]
+            systemIds: typing.Sequence[str]
             ) -> None:
         parameters = []
         for systemId in systemIds:
@@ -2858,31 +2883,31 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbRoute])
 
-    def _loadRoutes(
+    def _readRoutes(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbRoute]:
-        logging.debug(f'UniverseDb loading routes from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading routes from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbRoute],
             progress=progress)
 
-    def _saveRoutes(
+    def _writeRoutes(
             self,
             cursor: sqlite3.Cursor,
-            routes: typing.Collection[multiverse.DbRoute],
+            routes: typing.Sequence[multiverse.DbRoute],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not routes:
             return
 
         for route in routes:
-            logging.debug(f'UniverseDb saving route {route.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing route {route.id()!r} to universe {self._universePath!r}')
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbRoute],
             objects=routes,
@@ -2891,7 +2916,7 @@ class UniverseDb(object):
     def _deleteRoutes(
             self,
             cursor: sqlite3.Cursor,
-            routeIds: typing.Collection[str]
+            routeIds: typing.Sequence[str]
             ) -> None:
         parameters = []
         for routeId in routeIds:
@@ -2991,29 +3016,29 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbBorder])
 
-    def _loadBorders(
+    def _readBorders(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbBorder]:
-        logging.debug(f'UniverseDb loading borders from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading borders from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbBorder],
             progress=progress)
 
-    def _saveBorders(
+    def _writeBorders(
             self,
             cursor: sqlite3.Cursor,
-            borders: typing.Collection[multiverse.DbBorder],
+            borders: typing.Sequence[multiverse.DbBorder],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not borders:
             return
 
         for border in borders:
-            logging.debug(f'UniverseDb saving border {border.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing border {border.id()!r} to universe {self._universePath!r}')
 
         # Any existing border with the same id as a border being saved should
         # be deleted before the new borders are inserted. This is needed so any
@@ -3025,7 +3050,7 @@ class UniverseDb(object):
             where='id == ?',
             parameters=((b.id(),) for b in borders))
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbBorder],
             objects=borders,
@@ -3034,7 +3059,7 @@ class UniverseDb(object):
     def _deleteBorders(
             self,
             cursor: sqlite3.Cursor,
-            borderIds: typing.Collection[str]
+            borderIds: typing.Sequence[str]
             ) -> None:
         if not borderIds:
             return
@@ -3131,29 +3156,29 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbRegion])
 
-    def _loadRegions(
+    def _readRegions(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbRegion]:
-        logging.debug(f'UniverseDb loading regions from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading regions from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbRegion],
             progress=progress)
 
-    def _saveRegions(
+    def _writeRegions(
             self,
             cursor: sqlite3.Cursor,
-            regions: typing.Collection[multiverse.DbRegion],
+            regions: typing.Sequence[multiverse.DbRegion],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not regions:
             return
 
         for region in regions:
-            logging.debug(f'UniverseDb saving region {region.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing region {region.id()!r} to universe {self._universePath!r}')
 
         # Any existing regions with the same id as a region being saved should
         # be deleted before the new regions are inserted. This is needed so any
@@ -3165,7 +3190,7 @@ class UniverseDb(object):
             where='id == ?',
             parameters=((r.id(),) for r in regions))
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbRegion],
             objects=regions,
@@ -3174,7 +3199,7 @@ class UniverseDb(object):
     def _deleteRegions(
             self,
             cursor: sqlite3.Cursor,
-            regionIds: typing.Collection[str]
+            regionIds: typing.Sequence[str]
             ) -> None:
         if not regionIds:
             return
@@ -3240,31 +3265,31 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbMapLabel])
 
-    def _loadMapLabels(
+    def _readMapLabels(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbMapLabel]:
-        logging.debug(f'UniverseDb loading map labels from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading map labels from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbMapLabel],
             progress=progress)
 
-    def _saveMapLabels(
+    def _writeMapLabels(
             self,
             cursor: sqlite3.Cursor,
-            labels: typing.Collection[multiverse.DbMapLabel],
+            labels: typing.Sequence[multiverse.DbMapLabel],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not labels:
             return
 
         for label in labels:
-            logging.debug(f'UniverseDb saving map label {label.id()!r} to universe {self._universePath!r}')
+            logging.debug(f'UniverseDb writing map label {label.id()!r} to universe {self._universePath!r}')
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbMapLabel],
             objects=labels,
@@ -3273,7 +3298,7 @@ class UniverseDb(object):
     def _deleteMapLabels(
             self,
             cursor: sqlite3.Cursor,
-            labelIds: typing.Collection[str]
+            labelIds: typing.Sequence[str]
             ) -> None:
         if not labelIds:
             return
@@ -3344,22 +3369,22 @@ class UniverseDb(object):
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbMapVector])
 
-    def _loadMapVectors(
+    def _readMapVectors(
             self,
             cursor: sqlite3.Cursor,
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> typing.List[multiverse.DbMapVector]:
-        logging.debug(f'UniverseDb loading map vectors from universe {self._universePath!r}')
+        logging.debug(f'UniverseDb reading map vectors from universe {self._universePath!r}')
 
-        return self._loadTableObjects(
+        return self._readTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbMapVector],
             progress=progress)
 
-    def _saveMapVectors(
+    def _writeMapVectors(
             self,
             cursor: sqlite3.Cursor,
-            vectors: typing.Collection[multiverse.DbMapVector],
+            vectors: typing.Sequence[multiverse.DbMapVector],
             progress: typing.Optional[common.ProgressTracker] = None
             ) -> None:
         if not vectors:
@@ -3375,7 +3400,7 @@ class UniverseDb(object):
             where='id == ?',
             parameters=((v.id(),) for v in vectors))
 
-        self._saveTableObjects(
+        self._writeTableObjects(
             cursor=cursor,
             tableMapping=self._objectTypeToTableMapping[multiverse.DbMapVector],
             objects=vectors,
@@ -3384,7 +3409,7 @@ class UniverseDb(object):
     def _deleteMapVectors(
             self,
             cursor: sqlite3.Cursor,
-            vectorIds: typing.Collection[str]
+            vectorIds: typing.Sequence[str]
             ) -> None:
         parameters = []
         for vectorId in vectorIds:

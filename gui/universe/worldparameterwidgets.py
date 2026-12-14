@@ -86,6 +86,15 @@ class WorldParameterTable(QtWidgets.QWidget, typing.Generic[T]):
                 items.append(item)
         return items
 
+    # TODO: Having to specify the force parameter is ugly. It's
+    # used to force the rows to be recreated when the world changes
+    # even if the current elements happened to be the same. I'm
+    # not sure why it's actually needed. I had initially thought it
+    # might be because the control was holding the astronomer item
+    # instances and we needed to update to the instances for the new
+    # world in the case they happened to be equivalent to the values
+    # for the previous world. However, from looking at the code I'm
+    # not sure that is actually the case.
     def setItems(self, items: typing.Iterable[T], force: bool = False) -> None:
         updatedItems = list(items)
         if not force and self._itemsAreEquivalent(

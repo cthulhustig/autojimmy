@@ -294,7 +294,7 @@ def createHexToolTip(
             toolTip += '<li>Trade Codes:</li>'
             toolTip += f'<ul style="{gui.TooltipIndentListStyle}">'
 
-            tradeCodeStrings = [traveller.tradeCodeString(tc) for tc in tradeCodes]
+            tradeCodeStrings = [traveller.tradeCodeToString(tc) for tc in tradeCodes]
             tradeCodeStrings.sort()
 
             for tradeCodeString in tradeCodeStrings:

@@ -8,8 +8,8 @@ import typing
 class World(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             hex: astronomer.HexPosition,
+            orbit: int,
             name: typing.Optional[str] = None,
             allegiance: typing.Optional[astronomer.Allegiance] = None,
             zone: typing.Optional[astronomer.ZoneType] = None,
@@ -27,12 +27,14 @@ class World(astronomer.Entity):
             owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
             colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
             researchStations: typing.Optional[typing.Collection[str]] = None,
-            customRemarks: typing.Optional[typing.Collection[str]] = None
+            customRemarks: typing.Optional[typing.Collection[str]] = None,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 
         common.validateObject(name='hex', value=hex, objectType=astronomer.HexPosition)
         common.validateStr(name='name', value=name, allowEmpty=False, allowNone=True)
+        common.validateInt(name='orbit', value=orbit, min=0)
         common.validateObject(name='allegiance', value=allegiance, objectType=astronomer.Allegiance, allowNone=True)
         common.validateObject(name='zone', value=zone, objectType=astronomer.ZoneType, allowNone=True)
         common.validateObject(name='uwp', value=uwp, objectType=astronomer.UWP, allowNone=True)
@@ -52,6 +54,7 @@ class World(astronomer.Entity):
         common.validateCollection(name='customRemarks', value=customRemarks, elementType=str, allowNone=True)
 
         self._hex = hex
+        self._orbit = orbit
         self._name = name
         self._allegiance = allegiance
         self._zone = zone
@@ -78,6 +81,9 @@ class World(astronomer.Entity):
 
     def hex(self) -> astronomer.HexPosition:
         return self._hex
+
+    def orbit(self) -> int:
+        return self._orbit
 
     def name(self) -> typing.Optional[str]:
         return self._name
@@ -292,7 +298,7 @@ class World(astronomer.Entity):
         rulingAllegiances = []
 
         for tradeCode in self._tradeCodes:
-            tradeCodes.append(traveller.tradeCodeString(tradeCode))
+            tradeCodes.append(traveller.tradeCodeToString(tradeCode))
         tradeCodes.sort()
 
         for population in self._sophontPopulations:

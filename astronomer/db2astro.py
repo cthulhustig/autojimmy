@@ -531,6 +531,7 @@ def convertDbSystemsToAstronomerWorlds(
                 astroWorlds.append(entityFactory.createWorld(
                     entityId=dbSystem.id(),
                     hex=worldHex,
+                    orbit=dbMainWorld.orbitIndex() if dbMainWorld is not None else 0, # TODO: Not sure about this
                     name=dbSystem.name(),
                     allegiance=systemAllegiance,
                     zone=zone,

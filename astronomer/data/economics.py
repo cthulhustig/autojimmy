@@ -168,6 +168,9 @@ class Economics(object):
     def isUnknown(self) -> bool:
         return len(self._valueMap) == 0
 
+    def hasElement(self, element: Element) -> bool:
+        return element in self._valueMap
+
     def isEquivalentTo(self, other: Economics) -> bool:
         return self._valueMap == other._valueMap
 

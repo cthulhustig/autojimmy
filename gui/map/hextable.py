@@ -859,7 +859,7 @@ class HexTable(gui.FrozenColumnListTable):
                 elif columnType == self.ColumnType.TradeCodes:
                     tableItem = QtWidgets.QTableWidgetItem()
                     if world:
-                        tradeCodeStrings = [traveller.tradeCodeString(tc) for tc in world.tradeCodes()]
+                        tradeCodeStrings = [traveller.tradeCodeToString(tc) for tc in world.tradeCodes()]
                         tradeCodeStrings.sort()
                         tableItem.setData(
                             QtCore.Qt.ItemDataRole.DisplayRole, ', '.join(tradeCodeStrings))
@@ -1119,7 +1119,7 @@ class HexTable(gui.FrozenColumnListTable):
             lines = []
             for tradeCode in world.tradeCodes():
                 lines.append('{code} - {name} - {description}'.format(
-                    code=traveller.tradeCodeString(tradeCode=tradeCode),
+                    code=traveller.tradeCodeToString(tradeCode=tradeCode),
                     name=traveller.tradeCodeName(tradeCode=tradeCode),
                     description=traveller.tradeCodeDescription(tradeCode=tradeCode)))
             if lines:

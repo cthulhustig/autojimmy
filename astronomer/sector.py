@@ -9,13 +9,13 @@ import typing
 class SectorLabel(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             text: str,
             worldX: float,
             worldY: float,
             colour: typing.Optional[str] = None,
             size: typing.Optional[astronomer.LabelSize] = None,
-            wrap: bool = False
+            wrap: bool = False,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 
@@ -66,7 +66,6 @@ class SectorLabel(astronomer.Entity):
 class Sector(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             position: astronomer.SectorPosition,
             name: str,
             alternateNames: typing.Optional[typing.Collection[str]] = None,
@@ -79,7 +78,8 @@ class Sector(astronomer.Entity):
             tagging: typing.Optional[astronomer.SectorTagging] = None,
             credits: typing.Optional[str] = None,
             source: typing.Optional[astronomer.SectorSource] = None,
-            products: typing.Optional[typing.Collection[astronomer.SectorSource]] = None
+            products: typing.Optional[typing.Collection[astronomer.SectorSource]] = None,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

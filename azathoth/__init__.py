@@ -3,5 +3,8 @@ from .editableuniverse import *
 from .editableentityfactory import *
 from .editcommand import *
 from .undoredostack import *
+from .dbchangetracker import *
 from .universeeditor import *
+from .commands.createworld import *
+from .commands.deleteworld import *
 from .commands.modifyworld import *

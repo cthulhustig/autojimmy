@@ -1,17 +1,6 @@
 import common
 import survey
 import typing
-import uuid
-
-# Use uuid7 when generating object ids if it's available or fallback to
-# using uuid4 if it's not. Using uuid7 ids can result in a significant
-# performance boost when inserting large numbers of objects into the
-# sqlite database as they're less random (but still globally unique) so
-# they play better with sqlite's internal data structures. Unfortunately
-# support for uuid7 was only added in Python 3.14.
-# https://andersmurphy.com/2026/06/05/the-perils-of-uuid-primary-keys-in-sqlite.html
-# TODO: Upgrade python install and build machines to Python 3.15
-_UuidGenerator = getattr(uuid, 'uuid7', uuid.uuid4)
 
 _ValidSubsectorCodes = set(map(chr, range(ord('A'), ord('P') + 1)))
 
@@ -88,7 +77,7 @@ class DbObject(object):
 
         common.validateStr(name='id', value=id, allowNone=True, allowEmpty=False)
 
-        self._id = id if id is not None else str(_UuidGenerator())
+        self._id = id if id is not None else common.generateUuidString()
 
     def id(self) -> str:
         return self._id
@@ -401,7 +390,7 @@ class DbBody(DbSystemObject):
             ) -> None:
         super().__init__(id=id, systemId=systemId)
 
-        common.validateInt(name='orbitIndex', value=orbitIndex)
+        common.validateInt(name='orbitIndex', value=orbitIndex, min=0)
         common.validateStr(name='name', value=name, allowNone=True, allowEmpty=False)
         common.validateStr(name='notes', value=notes, allowNone=True)
 

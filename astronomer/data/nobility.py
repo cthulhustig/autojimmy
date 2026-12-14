@@ -45,6 +45,9 @@ _NobilityTypeToDescriptionMap = {
 def codeToNobilityType(code: str) -> typing.Optional[NobilityType]:
     return _CodeToNobilityTypeMap.get(code)
 
+def nobilityTypeToCode(type: NobilityType) -> typing.Optional[str]:
+    return _NobilityTypeToCodeMap.get(type)
+
 class Nobilities(object):
     def __init__(
             self,

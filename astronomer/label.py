@@ -15,7 +15,6 @@ class LabelLayer(enum.Enum):
 class MapLabel(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             text: str,
             worldX: float,
             worldY: float,
@@ -23,7 +22,8 @@ class MapLabel(astronomer.Entity):
             alignment: typing.Optional[astronomer.TextAlignment] = None,
             colour: typing.Optional[str] = None,
             size: typing.Optional[astronomer.LabelSize] = None,
-            rotation: typing.Optional[float] = None
+            rotation: typing.Optional[float] = None,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

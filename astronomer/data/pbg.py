@@ -87,6 +87,9 @@ class PBG(object):
             ) -> str:
         return PBG._ValueDescriptionsMap[element].get(self.code(element), 'Description Unavailable')
 
+    def hasElement(self, element: Element) -> bool:
+        return element in self._valueMap
+
     def isUnknown(self) -> bool:
         return len(self._valueMap) == 0
 

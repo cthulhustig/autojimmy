@@ -11,10 +11,10 @@ class VectorLayer(enum.Enum):
 class MapVector(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             points: typing.Sequence[typing.Tuple[float, float]],
             layer: VectorLayer,
-            closed: bool
+            closed: bool,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

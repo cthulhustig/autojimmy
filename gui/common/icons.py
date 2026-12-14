@@ -40,6 +40,8 @@ class Icon(enum.Enum):
     DatabaseExport = 'database_export.svg'
     Star = 'star.svg'
     Pencil = 'pencil.svg'
+    Undo = 'undo.svg'
+    Redo = 'redo.svg'
 
 
 # Mapping to override colour used for Normal mode variant of the icon. If no override

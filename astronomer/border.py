@@ -9,13 +9,13 @@ import typing
 class BorderLabel(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             worldX: float,
             worldY: float,
             allegiance: typing.Optional[astronomer.Allegiance] = None,
             text: typing.Optional[str] = None,
             show: bool = True,
-            wrap: bool = False
+            wrap: bool = False,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 
@@ -70,12 +70,12 @@ class BorderLabel(astronomer.Entity):
 class Border(astronomer.Entity):
     def __init__(
             self,
-            entityId: str,
             hexes: typing.Sequence[astronomer.HexPosition],
             allegiance: typing.Optional[astronomer.Allegiance] = None,
             style: typing.Optional[astronomer.LineStyle] = None,
             colour: typing.Optional[str] = None,
             labels: typing.Optional[typing.Collection[BorderLabel]] = None,
+            entityId: typing.Optional[str] = None
             ) -> None:
         super().__init__(entityId=entityId)
 

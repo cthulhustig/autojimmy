@@ -2,11 +2,9 @@ import app
 import astronomer
 import azathoth
 import cartographer
-import common
 import enum
 import gui
 import logging
-import survey
 import typing
 from PyQt5 import QtCore, QtWidgets, QtGui
 
@@ -24,7 +22,7 @@ from PyQt5 import QtCore, QtWidgets, QtGui
 #   - Label editor
 #   - Sector editor (sector/subsector name etc)
 
-class CustomUniverseWindow(gui.WindowWidget):
+class CustomUniverseWindow(gui.MainWindowEx):
     class Mode(enum.IntEnum):
         World = 0
     DefaultMode = Mode.World
@@ -32,75 +30,37 @@ class CustomUniverseWindow(gui.WindowWidget):
     class Actions(enum.StrEnum):
         Undo = 'undo'
         Redo = 'redo'
+        Save = 'save'
+
+    _IconSize = 24
 
     def __init__(self) -> None:
         super().__init__(
             title='Custom Universe',
             configSection='CustomUniverseWindow')
 
-        self._mode = CustomUniverseWindow.DefaultMode
-        self._modeToWidgetMap: typing.Dict[CustomUniverseWindow.Mode, QtWidgets.QWidget] = {}
+        self._mode = None
 
-        universe = astronomer.WorldManager.instance().universe()
-        rules = app.Config.instance().value(option=app.ConfigOption.Rules)
-        mapStyle = app.Config.instance().value(option=app.ConfigOption.MapStyle)
-        mapOptions = app.Config.instance().value(option=app.ConfigOption.MapOptions)
-        mapRendering = app.Config.instance().value(option=app.ConfigOption.MapRendering)
-        mapAnimations = app.Config.instance().value(option=app.ConfigOption.MapAnimations)
-        worldTagging = app.Config.instance().value(option=app.ConfigOption.WorldTagging)
-        taggingColours = app.Config.instance().value(option=app.ConfigOption.TaggingColours)
-        app.Config.instance().configChanged.connect(self._appConfigChanged)
-
-        self._mapWidget = gui.MapWidgetEx(
-            universe=universe,
-            rules=rules,
-            style=mapStyle,
-            options=mapOptions,
-            rendering=mapRendering,
-            animated=mapAnimations,
-            worldTagging=worldTagging,
-            taggingColours=taggingColours)
-        self._mapWidget.setSelectionMode(gui.MapWidgetEx.SelectionMode.SingleSelection)
-        self._mapWidget.setSelectionCategory(gui.MapWidgetEx.SelectionCategory.HexSelection)
-        self._mapWidget.enableDeadSpaceSelection(True)
-        self._mapWidget.selectionChanged.connect(self._mapSelectionChanged)
-        self._mapWidget.mapStyleChanged.connect(self._mapStyleChanged)
-        self._mapWidget.mapOptionsChanged.connect(self._mapOptionsChanged)
-        self._mapWidget.mapRenderingChanged.connect(self._mapRenderingChanged)
-        self._mapWidget.mapAnimationChanged.connect(self._mapAnimationChanged)
-        self._mapWidget.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
-        self._mapWidget.customContextMenuRequested.connect(self._mapShowContextMenu)
-
-        windowLayout = QtWidgets.QVBoxLayout()
-        windowLayout.addWidget(self._mapWidget)
+        self._createMainToolbar()
+        self._createModeToolbar()
+        self._createMapWidget()
 
         self._actions: typing.Dict[CustomUniverseWindow.Actions, QtWidgets.QAction] = {}
         self._createActions()
 
+        self._modeToWidgetMap: typing.Dict[CustomUniverseWindow.Mode, gui.ModeWidget] = {}
+        self._createModePane()
+
+        self._setMode(CustomUniverseWindow.DefaultMode)
+
+        self._syncActions()
+
         self.resize(640, 480)
-        self.setLayout(windowLayout)
 
-        self._worldModeWidget = gui.WorldModeWidget(universe=universe)
-        self._worldModeWidget.commandExecuted.connect(self._syncActions)
-        self._modeToWidgetMap[CustomUniverseWindow.Mode.World] = self._worldModeWidget
+        app.Config.instance().configChanged.connect(self._handleAppConfigChanged)
 
-        self._modeControlsStack = QtWidgets.QStackedWidget()
-        self._modeControlsStack.addWidget(self._worldModeWidget)
-
-        self._scrollArea = gui.ScrollAreaEx()
-        self._scrollArea.setWidgetResizable(True)
-        self._scrollArea.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
-        self._scrollArea.setWidget(self._modeControlsStack)
-
-        panelLayout = QtWidgets.QVBoxLayout()
-        panelLayout.setContentsMargins(0, 0, 0, 0)
-        panelLayout.addWidget(self._scrollArea)
-
-        self._modeControlsPanel = gui.SlideOutPanel(parent=self._mapWidget)
-        self._modeControlsPanel.setLayout(panelLayout)
-        self._modeControlsPanel.setOpen(True)
-
-        self._syncControls()
+    def __del__(self) -> None:
+        app.Config.instance().configChanged.disconnect(self._handleAppConfigChanged)
 
     def firstShowEvent(self, e: QtGui.QShowEvent) -> None:
         super().firstShowEvent(e)
@@ -126,34 +86,124 @@ class CustomUniverseWindow(gui.WindowWidget):
 
         super().saveSettings()
 
+    def _createMainToolbar(self) -> None:
+        self._mainToolbar = CustomUniverseWindow._createToolbar()
+        self.addToolBar(self._mainToolbar)
+
+    def _createModeToolbar(self) -> None:
+        self._modeToolbar = CustomUniverseWindow._createToolbar()
+        self._modeToolbar.setVisible(False)
+        self.addToolBar(self._modeToolbar)
+
+    def _createMapWidget(self) -> None:
+        universe = astronomer.WorldManager.instance().universe()
+        rules = app.Config.instance().value(option=app.ConfigOption.Rules)
+        mapStyle = app.Config.instance().value(option=app.ConfigOption.MapStyle)
+        mapOptions = app.Config.instance().value(option=app.ConfigOption.MapOptions)
+        mapRendering = app.Config.instance().value(option=app.ConfigOption.MapRendering)
+        mapAnimations = app.Config.instance().value(option=app.ConfigOption.MapAnimations)
+        worldTagging = app.Config.instance().value(option=app.ConfigOption.WorldTagging)
+        taggingColours = app.Config.instance().value(option=app.ConfigOption.TaggingColours)
+
+        self._mapWidget = gui.MapWidgetEx(
+            universe=universe,
+            rules=rules,
+            style=mapStyle,
+            options=mapOptions,
+            rendering=mapRendering,
+            animated=mapAnimations,
+            worldTagging=worldTagging,
+            taggingColours=taggingColours)
+        self._mapWidget.mapStyleChanged.connect(self._handleMapStyleChanged)
+        self._mapWidget.mapOptionsChanged.connect(self._handleMapOptionsChanged)
+        self._mapWidget.mapRenderingChanged.connect(self._handleMapRenderingChanged)
+        self._mapWidget.mapAnimationChanged.connect(self._handleMapAnimationChanged)
+        self._mapWidget.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
+        self._mapWidget.customContextMenuRequested.connect(self._handleMapShowContextMenu)
+
+        self.setCentralWidget(self._mapWidget)
+
+    def _createModePane(self) -> None:
+        universe = astronomer.WorldManager.instance().universe()
+
+        self._worldModeWidget = gui.WorldModeWidget(universe=universe, mapWidget=self._mapWidget)
+        self._worldModeWidget.commandExecuted.connect(self._handleCommandExecuted)
+        self._modeToWidgetMap[CustomUniverseWindow.Mode.World] = self._worldModeWidget
+
+        self._modeControlsStack = QtWidgets.QStackedWidget()
+        self._modeControlsStack.addWidget(self._worldModeWidget)
+
+        self._scrollArea = gui.ScrollAreaEx()
+        self._scrollArea.setWidgetResizable(True)
+        self._scrollArea.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        self._scrollArea.setWidget(self._modeControlsStack)
+
+        panelLayout = QtWidgets.QVBoxLayout()
+        panelLayout.setContentsMargins(0, 0, 0, 0)
+        panelLayout.addWidget(self._scrollArea)
+
+        self._modeControlsPanel = gui.SlideOutPanel(parent=self._mapWidget)
+        self._modeControlsPanel.setLayout(panelLayout)
+        self._modeControlsPanel.setOpen(True)
+
     def _createActions(self) -> None:
-        action = QtWidgets.QAction('Undo', self)
+        action = QtWidgets.QAction(gui.loadIcon(gui.Icon.FileSave), 'Save', self)
+        action.triggered.connect(self._save)
+        action.setShortcut(QtGui.QKeySequence.StandardKey.Save)
+        self._actions[CustomUniverseWindow.Actions.Save] = action
+        self.addAction(action)
+        self._mainToolbar.addAction(action)
+
+        action = QtWidgets.QAction(gui.loadIcon(gui.Icon.Undo), 'Undo', self)
         action.triggered.connect(self._undo)
         action.setShortcut(QtGui.QKeySequence.StandardKey.Undo)
         self._actions[CustomUniverseWindow.Actions.Undo] = action
         self.addAction(action)
+        self._mainToolbar.addAction(action)
 
-        action = QtWidgets.QAction('Redo', self)
+        action = QtWidgets.QAction(gui.loadIcon(gui.Icon.Redo), 'Redo', self)
         action.triggered.connect(self._redo)
         action.setShortcut(QtGui.QKeySequence.StandardKey.Redo)
         self._actions[CustomUniverseWindow.Actions.Redo] = action
         self.addAction(action)
-
-        self._syncActions()
+        self._mainToolbar.addAction(action)
 
     def _syncActions(self) -> None:
+        self._actions[CustomUniverseWindow.Actions.Save].setEnabled(azathoth.UniverseEditor.instance().isModified())
         self._actions[CustomUniverseWindow.Actions.Undo].setEnabled(azathoth.UniverseEditor.instance().canUndo())
         self._actions[CustomUniverseWindow.Actions.Redo].setEnabled(azathoth.UniverseEditor.instance().canRedo())
 
-    def _syncControls(self) -> None:
-        modeWidget = self._modeToWidgetMap.get(self._mode)
-        if modeWidget is not None:
-            self._modeControlsStack.setCurrentWidget(modeWidget)
-            self._modeControlsPanel.setOpen(True)
-        else:
-            self._modeControlsPanel.setOpen(False)
+    def _setMode(self, mode: Mode) -> None:
+        if mode is self._mode:
+            return
 
-    def _appConfigChanged(
+        oldModeWidget = self._modeToWidgetMap.get(self._mode)
+        if oldModeWidget is not None:
+            oldModeWidget.deactivateMode()
+
+        self._mode = mode
+
+        self._modeToolbar.clear()
+
+        newModeWidget = self._modeToWidgetMap.get(self._mode)
+        if newModeWidget is None:
+            self._modeControlsStack.setCurrentWidget(None)
+            self._modeControlsPanel.setOpen(False)
+            self._modeToolbar.setVisible(False)
+            return
+
+        self._modeControlsStack.setCurrentWidget(newModeWidget)
+        self._modeControlsPanel.setOpen(True)
+
+        hasAction = False
+        for action in newModeWidget.actions():
+            self._modeToolbar.addAction(action)
+            hasAction = True
+        self._modeToolbar.setVisible(hasAction)
+
+        newModeWidget.activateMode()
+
+    def _handleAppConfigChanged(
             self,
             option: app.ConfigOption,
             oldValue: typing.Any,
@@ -178,21 +228,7 @@ class CustomUniverseWindow(gui.WindowWidget):
         elif option is app.ConfigOption.TaggingColours:
             self._mapWidget.setTaggingColours(colours=newValue)
 
-    def _mapSelectionChanged(
-            self,
-            ) -> None:
-        universe = astronomer.WorldManager.instance().universe()
-
-        if self._mode is CustomUniverseWindow.Mode.World:
-            selection = self._mapWidget.selectedHexes()
-            hex = selection[0] if selection else None
-            world = universe.worldByPosition(hex) if hex is not None else None
-            self._worldModeWidget.setWorld(world)
-
-        self._syncControls()
-        self._syncActions()
-
-    def _mapStyleChanged(
+    def _handleMapStyleChanged(
             self,
             style: cartographer.MapStyle
             ) -> None:
@@ -200,7 +236,7 @@ class CustomUniverseWindow(gui.WindowWidget):
             option=app.ConfigOption.MapStyle,
             value=style)
 
-    def _mapOptionsChanged(
+    def _handleMapOptionsChanged(
             self,
             options: typing.Iterable[app.MapOption]
             ) -> None:
@@ -208,7 +244,7 @@ class CustomUniverseWindow(gui.WindowWidget):
             option=app.ConfigOption.MapOptions,
             value=options)
 
-    def _mapRenderingChanged(
+    def _handleMapRenderingChanged(
             self,
             renderingType: app.MapRendering,
             ) -> None:
@@ -216,7 +252,7 @@ class CustomUniverseWindow(gui.WindowWidget):
             option=app.ConfigOption.MapRendering,
             value=renderingType)
 
-    def _mapAnimationChanged(
+    def _handleMapAnimationChanged(
             self,
             animations: bool
             ) -> None:
@@ -224,7 +260,7 @@ class CustomUniverseWindow(gui.WindowWidget):
             option=app.ConfigOption.MapAnimations,
             value=animations)
 
-    def _mapShowContextMenu(
+    def _handleMapShowContextMenu(
             self,
             pos: QtCore.QPoint
             ) -> None:
@@ -246,6 +282,9 @@ class CustomUniverseWindow(gui.WindowWidget):
         menu = QtWidgets.QMenu()
         menu.addActions(actions)
         menu.exec(QtGui.QCursor.pos())
+
+    def _handleCommandExecuted(self) -> None:
+        self._syncActions()
 
     def _undo(self) -> None:
         if not azathoth.UniverseEditor.instance().canUndo():
@@ -278,3 +317,29 @@ class CustomUniverseWindow(gui.WindowWidget):
                 text=message,
                 exception=ex)
             return
+
+    def _save(self) -> None:
+        try:
+            if not azathoth.UniverseEditor.instance().isModified():
+                return
+            azathoth.UniverseEditor.instance().save()
+            self._syncActions()
+        except Exception as ex:
+            message = 'An error occurred while saving.'
+            logging.critical(message, exc_info=ex)
+            gui.MessageBoxEx.critical(
+                parent=self,
+                text=message,
+                exception=ex)
+            return
+
+    @staticmethod
+    def _createToolbar() -> QtWidgets.QToolBar:
+        iconSize = int(CustomUniverseWindow._IconSize * gui.interfaceScale())
+        toolbar = QtWidgets.QToolBar()
+        toolbar.setIconSize(QtCore.QSize(iconSize, iconSize))
+        toolbar.setOrientation(QtCore.Qt.Orientation.Horizontal)
+        toolbar.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Minimum,
+            QtWidgets.QSizePolicy.Policy.Minimum)
+        return toolbar

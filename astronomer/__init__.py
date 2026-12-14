@@ -30,5 +30,6 @@ from .sector import *
 from .universe import *
 from .entityfactory import *
 from .db2astro import *
+from .astro2db import *
 from .database import *
 from .worldmanager import *
