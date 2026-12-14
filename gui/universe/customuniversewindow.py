@@ -87,11 +87,11 @@ class CustomUniverseWindow(gui.MainWindowEx):
         super().saveSettings()
 
     def _createMainToolbar(self) -> None:
-        self._mainToolbar = CustomUniverseWindow._createToolbar()
+        self._mainToolbar = CustomUniverseWindow._createToolbar('MainToolbar')
         self.addToolBar(self._mainToolbar)
 
     def _createModeToolbar(self) -> None:
-        self._modeToolbar = CustomUniverseWindow._createToolbar()
+        self._modeToolbar = CustomUniverseWindow._createToolbar('ModeToolbar')
         self._modeToolbar.setVisible(False)
         self.addToolBar(self._modeToolbar)
 
@@ -334,12 +334,15 @@ class CustomUniverseWindow(gui.MainWindowEx):
             return
 
     @staticmethod
-    def _createToolbar() -> QtWidgets.QToolBar:
+    def _createToolbar(objectName: str) -> QtWidgets.QToolBar:
         iconSize = int(CustomUniverseWindow._IconSize * gui.interfaceScale())
         toolbar = QtWidgets.QToolBar()
+        toolbar.setObjectName(objectName)
         toolbar.setIconSize(QtCore.QSize(iconSize, iconSize))
         toolbar.setOrientation(QtCore.Qt.Orientation.Horizontal)
         toolbar.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Minimum,
             QtWidgets.QSizePolicy.Policy.Minimum)
+        toolbar.setMovable(True)
+        toolbar.setFloatable(True)
         return toolbar

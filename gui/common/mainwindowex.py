@@ -57,13 +57,22 @@ class MainWindowEx(QtWidgets.QMainWindow):
             settings=self._settings,
             key='WindowGeometry',
             type=QtCore.QRect if isMaximised else QtCore.QByteArray)
-        if storedGeometry != None:
+        storedState = gui.safeLoadSetting(
+            settings=self._settings,
+            key='WindowState',
+            type=QtCore.QByteArray)
+
+        if storedGeometry is not None:
             if isMaximised:
                 self.setGeometry(storedGeometry)
             else:
                 self.restoreGeometry(storedGeometry)
         if isMaximised:
             self.showMaximized()
+
+        if storedState is not None:
+            self.restoreState(storedState)
+
         self._settings.endGroup()
 
     # Derived classes should override this to store custom settings when the window is closed
@@ -75,4 +84,5 @@ class MainWindowEx(QtWidgets.QMainWindow):
             self._settings.setValue('WindowGeometry', self.normalGeometry())
         else:
             self._settings.setValue('WindowGeometry', self.saveGeometry())
+        self._settings.setValue('WindowState', self.saveState())
         self._settings.endGroup()
