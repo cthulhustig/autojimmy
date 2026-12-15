@@ -1349,6 +1349,13 @@ class ComboBoxEx(QtWidgets.QComboBox):
                 return
         self.addItem(text, userData)
 
+    def setUserData(
+            self,
+            index: int,
+            value: typing.any
+            ) -> None:
+        self.setItemData(index, value, QtCore.Qt.ItemDataRole.UserRole)
+
     def userDataByIndex(
             self,
             index

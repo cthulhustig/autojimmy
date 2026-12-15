@@ -6,28 +6,6 @@ import typing
 from PyQt5 import QtCore, QtWidgets
 
 T = typing.TypeVar('T')
-_NamedEntity = typing.Union[astronomer.Sophont, astronomer.Allegiance]
-
-def _setEntityComboOptions(
-        combo: gui.AutoCompleteComboBox,
-        entities: typing.Iterable[_NamedEntity],
-        selected: typing.Optional[_NamedEntity]
-        ) -> None:
-    entityOptions = list(entities)
-    if selected and all(entity.entityId() != selected.entityId() for entity in entityOptions):
-        entityOptions.append(selected)
-
-    combo.clear()
-    for entity in entityOptions:
-        combo.addItem(entity.name(), entity)
-
-    if selected:
-        for index in range(combo.count()):
-            candidate = combo.itemData(index, QtCore.Qt.ItemDataRole.UserRole)
-            if isinstance(candidate, (astronomer.Sophont, astronomer.Allegiance)) and \
-                    candidate.entityId() == selected.entityId():
-                combo.setCurrentIndex(index)
-                break
 
 class WorldParameterTable(QtWidgets.QWidget, typing.Generic[T]):
     itemsChanged = QtCore.pyqtSignal()
@@ -97,9 +75,7 @@ class WorldParameterTable(QtWidgets.QWidget, typing.Generic[T]):
     # not sure that is actually the case.
     def setItems(self, items: typing.Iterable[T], force: bool = False) -> None:
         updatedItems = list(items)
-        if not force and self._itemsAreEquivalent(
-                self.currentItems(),
-                updatedItems):
+        if not force and self._itemsAreEquivalent(self.currentItems(), updatedItems):
             return
 
         self._isUpdating = True
@@ -111,21 +87,6 @@ class WorldParameterTable(QtWidgets.QWidget, typing.Generic[T]):
             self._isUpdating = False
 
         self.itemsChanged.emit()
-
-    @staticmethod
-    def _itemsAreEquivalent(first: typing.Sequence[T], second: typing.Sequence[T]) -> bool:
-        if len(first) != len(second):
-            return False
-
-        for index, firstItem in enumerate(first):
-            isEquivalentTo = getattr(firstItem, 'isEquivalentTo', None)
-            if callable(isEquivalentTo):
-                if not isEquivalentTo(second[index]):
-                    return False
-            elif firstItem != second[index]:
-                return False
-
-        return True
 
     def _appendRow(self, item: T) -> None:
         row = self._table.rowCount()
@@ -190,7 +151,24 @@ class WorldParameterTable(QtWidgets.QWidget, typing.Generic[T]):
     def _newItem(self) -> typing.Optional[T]:
         raise NotImplementedError()
 
+    @staticmethod
+    def _itemsAreEquivalent(first: typing.Sequence[T], second: typing.Sequence[T]) -> bool:
+        if len(first) != len(second):
+            return False
+
+        for index, firstItem in enumerate(first):
+            isEquivalentTo = getattr(firstItem, 'isEquivalentTo', None)
+            if callable(isEquivalentTo):
+                if not isEquivalentTo(second[index]):
+                    return False
+            elif firstItem != second[index]:
+                return False
+
+        return True
+
 class StellarTable(WorldParameterTable[astronomer.Star]):
+    _NoWheelFilter = gui.NoWheelEventUnlessFocusedFilter()
+
     def __init__(self, parent: typing.Optional[QtWidgets.QWidget] = None) -> None:
         super().__init__(
             headers=('Luminosity', 'Spectral Class', 'Scale'),
@@ -251,42 +229,6 @@ class StellarTable(WorldParameterTable[astronomer.Star]):
     def _newItem(self) -> astronomer.Star:
         return astronomer.Star(luminosityClass='V')
 
-    @staticmethod
-    def _createCodeCombo(
-            descriptions: typing.Mapping[str, str],
-            validCodes: typing.Iterable[str],
-            current: typing.Optional[str],
-            allowNone: bool = True
-            ) -> gui.ComboBoxEx:
-        combo = gui.ComboBoxEx()
-        StellarTable._setCodeComboOptions(
-            combo=combo,
-            descriptions=descriptions,
-            validCodes=validCodes,
-            allowNone=allowNone)
-        combo.setCurrentByUserData(current)
-        return combo
-
-    def _setCodeComboOptions(
-            combo: gui.ComboBoxEx,
-            descriptions: typing.Mapping[str, str],
-            validCodes: typing.Iterable[str],
-            allowNone: bool = True
-            ) -> None:
-        with gui.SignalBlocker(combo):
-            currentData = combo.currentData()
-
-            combo.clear()
-            if allowNone:
-                combo.addItem('—', None)
-            for code in validCodes:
-                description = descriptions.get(code)
-                name = f'{code} - {description}' if description else code
-                combo.addItem(name, code)
-
-            if currentData is not combo.currentData():
-                combo.setCurrentByUserData(currentData)
-
     def _handleLuminosityClassChanged(self) -> None:
         row = self._senderRow()
         if row < 0:
@@ -329,6 +271,45 @@ class StellarTable(WorldParameterTable[astronomer.Star]):
             self._isUpdating = wasUpdating
 
     @staticmethod
+    def _createCodeCombo(
+            descriptions: typing.Mapping[str, str],
+            validCodes: typing.Iterable[str],
+            current: typing.Optional[str],
+            allowNone: bool = True
+            ) -> gui.ComboBoxEx:
+        combo = gui.ComboBoxEx()
+        combo.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
+        combo.installEventFilter(StellarTable._NoWheelFilter)
+        StellarTable._setCodeComboOptions(
+            combo=combo,
+            descriptions=descriptions,
+            validCodes=validCodes,
+            allowNone=allowNone)
+        combo.setCurrentByUserData(current)
+        return combo
+
+    @staticmethod
+    def _setCodeComboOptions(
+            combo: gui.ComboBoxEx,
+            descriptions: typing.Mapping[str, str],
+            validCodes: typing.Iterable[str],
+            allowNone: bool = True
+            ) -> None:
+        with gui.SignalBlocker(combo):
+            currentData = combo.currentData()
+
+            combo.clear()
+            if allowNone:
+                combo.addItem('—', None)
+            for code in validCodes:
+                description = descriptions.get(code)
+                name = f'{code} - {description}' if description else code
+                combo.addItem(name, code)
+
+            if currentData is not combo.currentData():
+                combo.setCurrentByUserData(currentData)
+
+    @staticmethod
     def _updateSpectralControls(
             luminosityClassComboBox: gui.ComboBoxEx,
             spectralClassComboBox: gui.ComboBoxEx,
@@ -368,12 +349,11 @@ class SophontPopulationTable(WorldParameterTable[astronomer.SophontPopulation]):
         self._sophonts: typing.List[astronomer.Sophont] = []
 
     def setSophonts(self, sophonts: typing.Iterable[astronomer.Sophont]) -> None:
-        updated = sorted(sophonts, key=lambda sophont: sophont.name().lower())
-        if [(s.entityId(), s.name()) for s in updated] == \
-                [(s.entityId(), s.name()) for s in self._sophonts]:
+        sorted = self._sortSophonts(sophonts)
+        if sorted == self._sophonts:
             return
 
-        self._sophonts = updated
+        self._sophonts = sorted
         self._isUpdating = True
         try:
             self._refreshSophontComboOptions()
@@ -388,22 +368,25 @@ class SophontPopulationTable(WorldParameterTable[astronomer.SophontPopulation]):
             populations: typing.Iterable[astronomer.SophontPopulation],
             force: bool = False
             ) -> None:
+        # No need to set _isUpdating when setting items as it does it internally
         self.setItems(populations, force=force)
-        self._refreshSophontComboOptions()
+
+        self._isUpdating = True
+        try:
+            self._refreshSophontComboOptions()
+        finally:
+            self._isUpdating = False
 
     def _populateRow(
             self,
             row: int,
             item: astronomer.SophontPopulation
             ) -> None:
-        sophontComboBox = gui.AutoCompleteComboBox(allowNone=False)
-        _setEntityComboOptions(
-            combo=sophontComboBox,
-            entities=self._sophonts,
-            selected=item.sophont())
+        sophontComboBox = gui.SophontComboBox(sophonts=self._sophonts, allowNone=False)
+        sophontComboBox.setCurrentSophont(item.sophont())
         sophontComboBox.currentIndexChanged.connect(self._handleSophontChanged)
 
-        percentageSpinBox = gui.NullableSpinBox()
+        percentageSpinBox = gui.EmbeddedNullableSpinBox()
         percentageSpinBox.setRange(0, 100)
         percentageSpinBox.setValue(item.percentage() if item else None)
         percentageSpinBox.textChanged.connect(self._notifyItemEdited)
@@ -422,27 +405,23 @@ class SophontPopulationTable(WorldParameterTable[astronomer.SophontPopulation]):
         self._table.setCellWidget(row, 3, diebackCheckBox)
 
     def _itemAtRow(self, row: int) -> typing.Optional[astronomer.SophontPopulation]:
-        sophontCombo = typing.cast(
-            gui.AutoCompleteComboBox,
+        sophontComboBox = typing.cast(
+            gui.SophontComboBox,
             self._table.cellWidget(row, 0))
-        sophont = sophontCombo.currentUserData()
-        if not isinstance(sophont, astronomer.Sophont):
-            return None
-
-        percentage = typing.cast(
+        percentageSpinBox = typing.cast(
             gui.NullableSpinBox,
             self._table.cellWidget(row, 1))
-        homeworld = typing.cast(
+        homeworldCheckBox = typing.cast(
             gui.CheckBoxEx,
             self._table.cellWidget(row, 2))
-        dieback = typing.cast(
+        diebackCheckBox = typing.cast(
             gui.CheckBoxEx,
             self._table.cellWidget(row, 3))
         return astronomer.SophontPopulation(
-            sophont=sophont,
-            percentage=percentage.value(),
-            isHomeWorld=homeworld.isChecked(),
-            isDieBack=dieback.isChecked())
+            sophont=sophontComboBox.currentSophont(),
+            percentage=percentageSpinBox.value(),
+            isHomeWorld=homeworldCheckBox.isChecked(),
+            isDieBack=diebackCheckBox.isChecked())
 
     def _newItem(self) -> typing.Optional[astronomer.SophontPopulation]:
         usedIds = {
@@ -463,32 +442,34 @@ class SophontPopulationTable(WorldParameterTable[astronomer.SophontPopulation]):
         self._notifyItemEdited()
 
     def _refreshSophontComboOptions(self) -> None:
-        selectedByRow: typing.Dict[int, astronomer.Sophont] = {}
+        usedIds: typing.Set[str] = set()
         for row in range(self._table.rowCount()):
             combo = typing.cast(
-                gui.AutoCompleteComboBox,
+                gui.SophontComboBox,
                 self._table.cellWidget(row, 0))
-            selected = combo.currentUserData()
-            if isinstance(selected, astronomer.Sophont):
-                selectedByRow[row] = selected
+            currentSophont = combo.currentSophont()
+            if currentSophont is not None:
+                usedIds.add(currentSophont.entityId())
 
         for row in range(self._table.rowCount()):
-            selected = selectedByRow.get(row)
-            usedIds = {
-                candidate.entityId()
-                for candidateRow, candidate in selectedByRow.items()
-                if candidateRow != row}
             combo = typing.cast(
-                gui.AutoCompleteComboBox,
+                gui.SophontComboBox,
                 self._table.cellWidget(row, 0))
-            available = [
-                sophont for sophont in self._sophonts
-                if sophont.entityId() not in usedIds]
-            with gui.SignalBlocker(widget=combo):
-                _setEntityComboOptions(
-                    combo=combo,
-                    entities=available,
-                    selected=selected)
+            currentSophont = combo.currentSophont()
+            currentEntityId = currentSophont.entityId() if currentSophont is not None else None
+
+            allowedSophonts: typing.List[astronomer.Sophont] = []
+            for sophont in self._sophonts:
+                if sophont.entityId() == currentEntityId or sophont.entityId() not in usedIds:
+                    allowedSophonts.append(sophont)
+
+            combo.setSophonts(allowedSophonts)
+
+    @staticmethod
+    def _sortSophonts(
+            sophonts: typing.Iterable[astronomer.Sophont]
+            ) -> typing.List[astronomer.Sophont]:
+        return sorted(sophonts, key=lambda sophont: sophont.name().lower())
 
 class RulingAllegianceTable(WorldParameterTable[astronomer.Allegiance]):
     def __init__(self, parent: typing.Optional[QtWidgets.QWidget] = None) -> None:
@@ -503,12 +484,11 @@ class RulingAllegianceTable(WorldParameterTable[astronomer.Allegiance]):
             self,
             allegiances: typing.Iterable[astronomer.Allegiance]
             ) -> None:
-        updated = sorted(allegiances, key=lambda allegiance: allegiance.name().lower())
-        if [(a.entityId(), a.name()) for a in updated] == \
-                [(a.entityId(), a.name()) for a in self._allegiances]:
+        sorted = RulingAllegianceTable._sortAllegiances(allegiances)
+        if sorted == self._allegiances:
             return
 
-        self._allegiances = updated
+        self._allegiances = sorted
         self._isUpdating = True
         try:
             self._refreshAllegianceComboOptions()
@@ -530,27 +510,28 @@ class RulingAllegianceTable(WorldParameterTable[astronomer.Allegiance]):
             allegiances: typing.Iterable[astronomer.Allegiance],
             force: bool = False
             ) -> None:
+        # No need to set _isUpdating when setting items as it does it internally
         self.setItems(allegiances, force=force)
-        self._refreshAllegianceComboOptions()
+
+        self._isUpdating = True
+        try:
+            self._refreshAllegianceComboOptions()
+        finally:
+            self._isUpdating = False
 
     def _populateRow(
             self,
             row: int,
             item: astronomer.Allegiance
             ) -> None:
-        combo = gui.AutoCompleteComboBox(allowNone=False)
-        _setEntityComboOptions(
-            combo=combo,
-            entities=self._allegiances,
-            selected=item)
-
+        combo = gui.AllegianceComboBox(allegiances=self._allegiances, allowNone=False)
+        combo.setCurrentAllegiance(item)
         self._table.setCellWidget(row, 0, combo)
         combo.currentIndexChanged.connect(self._handleAllegianceChanged)
 
     def _itemAtRow(self, row: int) -> typing.Optional[astronomer.Allegiance]:
-        combo = typing.cast(gui.AutoCompleteComboBox, self._table.cellWidget(row, 0))
-        allegiance = combo.currentUserData()
-        return allegiance if isinstance(allegiance, astronomer.Allegiance) else None
+        combo = typing.cast(gui.AllegianceComboBox, self._table.cellWidget(row, 0))
+        return combo.currentAllegiance()
 
     def _newItem(self) -> typing.Optional[astronomer.Allegiance]:
         usedIds = {
@@ -567,32 +548,34 @@ class RulingAllegianceTable(WorldParameterTable[astronomer.Allegiance]):
         self._notifyItemEdited()
 
     def _refreshAllegianceComboOptions(self) -> None:
-        selectedByRow: typing.Dict[int, astronomer.Allegiance] = {}
+        usedIds: typing.Set[str] = set()
         for row in range(self._table.rowCount()):
             combo = typing.cast(
-                gui.AutoCompleteComboBox,
+                gui.AllegianceComboBox,
                 self._table.cellWidget(row, 0))
-            selected = combo.currentUserData()
-            if isinstance(selected, astronomer.Allegiance):
-                selectedByRow[row] = selected
+            currentAllegiance = combo.currentAllegiance()
+            if currentAllegiance is not None:
+                usedIds.add(currentAllegiance.entityId())
 
         for row in range(self._table.rowCount()):
-            selected = selectedByRow.get(row)
-            usedIds = {
-                candidate.entityId()
-                for candidateRow, candidate in selectedByRow.items()
-                if candidateRow != row}
             combo = typing.cast(
-                gui.AutoCompleteComboBox,
+                gui.AllegianceComboBox,
                 self._table.cellWidget(row, 0))
-            available = [
-                allegiance for allegiance in self._allegiances
-                if allegiance.entityId() not in usedIds]
-            with gui.SignalBlocker(widget=combo):
-                _setEntityComboOptions(
-                    combo=combo,
-                    entities=available,
-                    selected=selected)
+            currentAllegiance = combo.currentAllegiance()
+            currentEntityId = currentAllegiance.entityId() if currentAllegiance is not None else None
+
+            allowedAllegiances: typing.List[astronomer.Sophont] = []
+            for allegiance in self._allegiances:
+                if allegiance.entityId() == currentEntityId or allegiance.entityId() not in usedIds:
+                    allowedAllegiances.append(allegiance)
+
+            combo.setAllegiances(allowedAllegiances)
+
+    @staticmethod
+    def _sortAllegiances(
+            allegiances: typing.Iterable[astronomer.Allegiance]
+            ) -> typing.List[astronomer.Allegiance]:
+        return sorted(allegiances, key=lambda allegiance: allegiance.name().lower())
 
 class WorldReferenceTable(WorldParameterTable[astronomer.WorldReference]):
     def __init__(

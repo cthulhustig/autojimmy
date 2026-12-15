@@ -18,6 +18,11 @@ class ConstCollectionRef(collections.abc.Collection[T]):
     def __contains__(self, item: object) -> bool:
         return item in self._data
 
+    def __eq__(self, other: typing.Any):
+        if isinstance(other, (ConstCollectionRef, ConstSequenceRef)):
+            return self._data == other._data
+        return self._data == other
+
 class ConstSequenceRef(collections.abc.Sequence[T]):
     __slots__ = ("_data",)
 
@@ -41,6 +46,11 @@ class ConstSequenceRef(collections.abc.Sequence[T]):
     def __contains__(self, item: object) -> bool:
         return item in self._data
 
+    def __eq__(self, other: typing.Any):
+        if isinstance(other, (ConstCollectionRef, ConstSequenceRef)):
+            return self._data == other._data
+        return self._data == other
+
 K = typing.TypeVar("K")
 V = typing.TypeVar("V")
 
@@ -61,3 +71,8 @@ class ConstMappingRef(collections.abc.Mapping[K, V]):
 
     def __contains__(self, key: object) -> bool:
         return key in self._data
+
+    def __eq__(self, other: typing.Any):
+        if isinstance(other, ConstMappingRef):
+            return self._data == other._data
+        return self._data == other

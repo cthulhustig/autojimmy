@@ -53,6 +53,7 @@ from .common.autocompletecombobox import *
 from .common.nullablespinbox import *
 from .common.chiplist import *
 from .common.embeddedcheckbox import *
+from .common.embeddedspinbox import *
 from .map.constants import *
 from .map.mapscale import *
 from .map.utils import *
@@ -73,12 +74,16 @@ from .map.hextable import *
 from .map.sectortable import *
 from .map.hextablemanagerwidget import *
 from .map.hexdetailswindow import *
+from .universe.allegiancecombobox import *
+from .universe.sophontcombobox import *
+from .universe.zonecombobox import *
+from .universe.systemworldsspinbox import *
 from .universe.elementstringeditwidget import *
 from .universe.importsectordialog import *
 from .universe.createuniversedialog import *
 from .universe.universemanagerdialog import *
 from .universe.universeselectdialog import *
-from .universe.worldparameterwidgets import *
+from .universe.worldparametertables import *
 from .universe.modewidget import *
 from .universe.worldmodewidget import *
 from .universe.customuniversewindow import *

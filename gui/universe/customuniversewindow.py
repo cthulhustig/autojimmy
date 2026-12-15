@@ -62,9 +62,6 @@ class CustomUniverseWindow(gui.MainWindowEx):
     def __del__(self) -> None:
         app.Config.instance().configChanged.disconnect(self._handleAppConfigChanged)
 
-    def firstShowEvent(self, e: QtGui.QShowEvent) -> None:
-        super().firstShowEvent(e)
-
     def loadSettings(self) -> None:
         super().loadSettings()
 

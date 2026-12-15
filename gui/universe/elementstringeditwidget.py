@@ -127,6 +127,8 @@ class ElementStringLineEdit(gui.LineEditEx):
 class ElementStringWidget(QtWidgets.QWidget):
     stringEdited = QtCore.pyqtSignal(str)
 
+    _NoWheelFilter = gui.NoWheelEventUnlessFocusedFilter()
+
     def __init__(
             self,
             model: ElementStringModelInterface,
@@ -136,7 +138,6 @@ class ElementStringWidget(QtWidgets.QWidget):
 
         self._model = model
 
-        self._noWheelFilter = gui.NoWheelEventUnlessFocusedFilter()
         self._elementComboBoxes: typing.Dict[str, gui.ComboBoxEx] = {}
 
         layout = gui.FormLayoutEx()
@@ -150,7 +151,7 @@ class ElementStringWidget(QtWidgets.QWidget):
                 QtWidgets.QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
             comboBox.setMinimumContentsLength(20)
             comboBox.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
-            comboBox.installEventFilter(self._noWheelFilter)
+            comboBox.installEventFilter(ElementStringWidget._NoWheelFilter)
 
             for code in self._model.elementCodes(element):
                 description = self._model.codeDescription(element, code)

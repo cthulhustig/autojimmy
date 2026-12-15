@@ -454,20 +454,15 @@ class WorldModeWidget(gui.ModeWidget):
         layout.addRow('Name:', self._nameEdit)
 
     def _createAllegianceControls(self, layout: gui.FormLayoutEx) -> None:
-        self._allegianceComboBox = gui.AutoCompleteComboBox(allowNone=True)
-        allegiances = sorted(
-            self._universe.allegiances(),
-            key=lambda a: a.name())
-        for allegiance in allegiances:
-            self._allegianceComboBox.addItem(allegiance.name(), allegiance)
+        self._allegianceComboBox = gui.AllegianceComboBox(
+            allegiances=self._universe.allegiances(),
+            allowNone=True)
         self._allegianceComboBox.currentIndexChanged.connect(self._handleModifyWorld)
 
         layout.addRow('Allegiance:', self._allegianceComboBox)
 
     def _createZoneControls(self, layout: gui.FormLayoutEx) -> None:
-        self._zoneComboBox = gui.AutoCompleteComboBox(allowNone=True)
-        for zone in astronomer.ZoneType:
-            self._zoneComboBox.addItem(astronomer.zoneTypeDescription(zone), zone)
+        self._zoneComboBox = gui.ZoneComboBox(allowNone=True)
         self._zoneComboBox.currentIndexChanged.connect(self._handleModifyWorld)
 
         layout.addRow('Zone:', self._zoneComboBox)
@@ -553,8 +548,7 @@ class WorldModeWidget(gui.ModeWidget):
         layout.setRowVisibility(self._pbgElementWidgetIndex, self._pbgEditWidget.expanded())
 
     def _createSystemWorldsControls(self, layout: gui.FormLayoutEx) -> None:
-        self._systemWorldSpinBox = gui.NullableSpinBox()
-        self._systemWorldSpinBox.setMinimum(0)
+        self._systemWorldSpinBox = gui.SystemWorldsSpinBox()
         self._systemWorldSpinBox.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
         self._systemWorldSpinBox.delayedTextChanged.connect(self._handleModifyWorld)
 
@@ -611,10 +605,8 @@ class WorldModeWidget(gui.ModeWidget):
             label: str,
             table: gui.WorldParameterTable
             ) -> gui.ExpanderWidget:
-        expander = gui.ExpanderWidget(f'{label} (0)')
+        expander = gui.ExpanderWidget(label)
         expander.setContent(table)
-        table.itemsChanged.connect(
-            lambda: expander.setLabel(f'{label} ({table.itemCount()})'))
         table.itemsEdited.connect(self._handleModifyWorld)
         layout.addRow(expander)
         return expander
@@ -645,8 +637,8 @@ class WorldModeWidget(gui.ModeWidget):
         try:
             if hasWorld:
                 self._nameEdit.setText(self._world.name())
-                self._allegianceComboBox.setCurrentByUserData(self._world.allegiance())
-                self._zoneComboBox.setCurrentByUserData(self._world.zone())
+                self._allegianceComboBox.setCurrentAllegiance(self._world.allegiance())
+                self._zoneComboBox.setCurrentZone(self._world.zone())
                 self._uwpEditWidget.setString(self._world.uwp().string())
                 self._uwpElementsWidget.setString(self._world.uwp().string())
                 self._economicsEditWidget.setString(self._world.economics().string())
@@ -684,8 +676,8 @@ class WorldModeWidget(gui.ModeWidget):
                     force=worldChanged)
             else:
                 self._nameEdit.clear()
-                self._allegianceComboBox.setCurrentByUserData(None)
-                self._zoneComboBox.setCurrentByUserData(None)
+                self._allegianceComboBox.setCurrentAllegiance(None)
+                self._zoneComboBox.setCurrentZone(None)
                 self._uwpEditWidget.clear()
                 self._uwpElementsWidget.clear()
                 self._economicsEditWidget.clear()
@@ -819,7 +811,6 @@ class WorldModeWidget(gui.ModeWidget):
         if isinstance(layout, gui.FormLayoutEx):
             layout.setRowVisibility(self._pbgElementWidgetIndex, expand)
 
-    # TODO: Update items in allegiance combo box is allegiances change
     def _handleUniverseContentChanged(
             self,
             universe: azathoth.EditableUniverse,
@@ -828,6 +819,7 @@ class WorldModeWidget(gui.ModeWidget):
         if universe is not self._universe:
             return
 
+        self._allegianceComboBox.setAllegiances(self._universe.allegiances())
         self._sophontPopulationTable.setSophonts(self._universe.sophonts())
         self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
 
@@ -909,8 +901,8 @@ class WorldModeWidget(gui.ModeWidget):
                 hex=self._world.hex(),
                 orbit=self._world.orbit(),
                 name=self._nameEdit.text() if self._nameEdit.text() else None,
-                allegiance=self._allegianceComboBox.currentUserData(),
-                zone=self._zoneComboBox.currentUserData(),
+                allegiance=self._allegianceComboBox.currentAllegiance(),
+                zone=self._zoneComboBox.currentZone(),
                 uwp=astronomer.UWP.fromString(self._uwpEditWidget.string()),
                 economics=astronomer.Economics.fromString(self._economicsEditWidget.string()),
                 culture=astronomer.Culture.fromString(self._cultureEditWidget.string()),
