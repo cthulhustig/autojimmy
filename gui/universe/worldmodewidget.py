@@ -422,6 +422,13 @@ class WorldModeWidget(gui.ModeWidget):
 
         self.setLayout(layout)
 
+        # Keep this widget at it's natural minimum height as controls inside
+        # it expand/collapse. This is done to help prevent jitter when those
+        # controls are expanded/collapsed
+        self.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum)
+
     def activateMode(self) -> None:
         super().activateMode()
 

@@ -56,11 +56,20 @@ class ChipList(QtWidgets.QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self._flowLayout)
         self.setLayout(layout)
+        # Keep wrapped chip rows at their natural height instead of filling vertical slack.
+        # This helps prevent jitter when expanding/collapsing widgets that are in the same
+        # scroll area as this widget
         self.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Expanding,
-            QtWidgets.QSizePolicy.Policy.Preferred)
+            QtWidgets.QSizePolicy.Policy.Fixed)
 
         self.setCurrentChips(current if current is not None else [])
+        self._updateMinimumHeight(self.width())
+
+    def resizeEvent(self, event: QtGui.QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if event.oldSize().width() != event.size().width():
+            self._updateMinimumHeight(event.size().width())
 
     def currentChips(self) -> typing.List[str]:
         return list(self._chips)
@@ -79,6 +88,7 @@ class ChipList(QtWidgets.QWidget):
 
         self._chips = filtered
         self._rebuildChips()
+        self._updateMinimumHeight(self.width())
         self._addButton.setEnabled(self._allowDuplicates or (len(self._chips) < len(self._options)))
         self.chipsChanged.emit()
 
@@ -165,7 +175,30 @@ class ChipList(QtWidgets.QWidget):
             chipLayout.addWidget(removeButton, alignment=QtCore.Qt.AlignmentFlag.AlignVCenter)
 
             chipFrame.setLayout(chipLayout)
+
+            # Make the chip retain its size hint while hidden. This is needed to
+            # prevent an issue where, for a brief time after the chip is added to
+            # the FlowLayout, the QWidgetItem that represents it in the layout
+            # has the wrong size hint. This is problematic because immediately after
+            # _rebuildChips returns, _updateMinimumHeight size is called. It calls
+            # heightForWidth on the flow widget to work out what height the chip
+            # list should be but, without the correct sizeHint, it would return
+            # the wrong value
+            chipSizePolicy = chipFrame.sizePolicy()
+            chipSizePolicy.setRetainSizeWhenHidden(True)
+            chipFrame.setSizePolicy(chipSizePolicy)
+
             self._flowLayout.addWidget(chipFrame)
+
+    def _updateMinimumHeight(self, width: int) -> None:
+        flowMargins = self._flowLayout.contentsMargins()
+        flowWidth = max(0, width - flowMargins.left() - flowMargins.right())
+        height = self._flowLayout.heightForWidth(flowWidth)
+        height += flowMargins.top() + flowMargins.bottom()
+
+        layoutMargins = self.layout().contentsMargins()
+        height += layoutMargins.top() + layoutMargins.bottom()
+        self.setMinimumHeight(height)
 
     def contextMenuEvent(self, event: QtGui.QContextMenuEvent) -> None:
         menu = QtWidgets.QMenu(self)

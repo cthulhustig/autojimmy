@@ -164,6 +164,16 @@ class ElementStringWidget(QtWidgets.QWidget):
 
         self.setLayout(layout)
 
+        # Set the vertical heigh to the suggested height and lock it at that. This
+        # must be done after setting the layout. This is primarily done to help
+        # prevent jitter when expanding/collapsing widgets in the same scroll area
+        # as this widget, but it also makes logical sense as there is no reason to
+        # expand this control vertically beyond it's basic required size
+        self.setMinimumHeight(layout.sizeHint().height())
+        self.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum)
+
     def string(self) -> str:
         elementCodes = {element: combo.currentUserData() for element, combo in self._elementComboBoxes.items()}
         return self._model.formatString(elementCodes)

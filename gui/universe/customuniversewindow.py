@@ -128,6 +128,11 @@ class CustomUniverseWindow(gui.MainWindowEx):
         self._modeToWidgetMap[CustomUniverseWindow.Mode.World] = self._worldModeWidget
 
         self._modeControlsStack = QtWidgets.QStackedWidget()
+        # Keep the stack at the natural minimum height for the mode widgets. This helps
+        # prevent jitter when widgets on the mode widget are expanded/collapsed
+        self._modeControlsStack.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Minimum)
         self._modeControlsStack.addWidget(self._worldModeWidget)
 
         self._scrollArea = gui.ScrollAreaEx()
