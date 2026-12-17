@@ -24,6 +24,7 @@ class WorldParameterTable(QtWidgets.QWidget, typing.Generic[T]):
         self._table = gui.TableWidgetEx(0, len(headers) + 1)
         self._table.setHorizontalHeaderLabels([*headers, ''])
         header = self._table.horizontalHeader()
+        header.setHighlightSections(False)
         for column in range(len(headers)):
             header.setSectionResizeMode(
                 column,
