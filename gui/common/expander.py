@@ -17,7 +17,7 @@ class ExpanderWidget(QtWidgets.QWidget):
 
     def __init__(
             self,
-            label: str,
+            label: typing.Optional[str] = None,
             animationDuration: int = 300,
             parent: typing.Optional[QtWidgets.QWidget] = None
             ) -> None:
@@ -34,9 +34,10 @@ class ExpanderWidget(QtWidgets.QWidget):
         self._toggleButton.setStyleSheet('QToolButton { border: none; }')
         self._toggleButton.setToolButtonStyle(QtCore.Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._toggleButton.setArrowType(QtCore.Qt.ArrowType.RightArrow)
-        self._toggleButton.setText(label)
         self._toggleButton.setCheckable(True)
         self._toggleButton.setChecked(False)
+        if label:
+            self._toggleButton.setText(label)
 
         self._headerLine = QtWidgets.QFrame()
         self._headerLine.setFrameShape(QtWidgets.QFrame.Shape.HLine)
@@ -48,9 +49,10 @@ class ExpanderWidget(QtWidgets.QWidget):
         self._contentArea = QtWidgets.QScrollArea()
         #self._contentArea.setStyleSheet('QScrollArea { background-color: #00000000; border: none; }')
         self._contentArea.setStyleSheet('QScrollArea { border: none; }')
+        # Let the animation set the visible height instead of the content's size hint.
         self._contentArea.setSizePolicy(
             QtWidgets.QSizePolicy.Policy.Expanding,
-            QtWidgets.QSizePolicy.Policy.Fixed)
+            QtWidgets.QSizePolicy.Policy.Ignored)
         self._contentArea.setWidgetResizable(False)
         self._contentArea.setHorizontalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._contentArea.setVerticalScrollBarPolicy(QtCore.Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
@@ -70,9 +72,13 @@ class ExpanderWidget(QtWidgets.QWidget):
         row += 1
         self._mainLayout.addWidget(self._contentArea, row, 0, 1, 3)
         self.setLayout(self._mainLayout)
+        # Keep collapsed expanders at their natural height rather than stretching to fill the parent.
+        self.setSizePolicy(
+            QtWidgets.QSizePolicy.Policy.Expanding,
+            QtWidgets.QSizePolicy.Policy.Maximum)
 
         # Take note of collapsed height after setting up basic layout without widget to be expanded
-        self._collapsedHeight = self._toggleButton.sizeHint().height()
+        self._updateCollapsedHeight()
 
         self._contentArea.installEventFilter(self)
         self._contentArea.viewport().installEventFilter(self)
@@ -83,6 +89,15 @@ class ExpanderWidget(QtWidgets.QWidget):
 
     def setLabel(self, label: str) -> None:
         self._toggleButton.setText(label)
+
+    def setHeaderVisible(self, visible: bool = True) -> None:
+        self._toggleButton.setVisible(visible)
+        self._headerLine.setVisible(visible)
+        self._updateCollapsedHeight()
+        self._updateHeaderLayoutHeight()
+
+    def isHeaderVisible(self) -> bool:
+        return self._toggleButton.isVisible() or self._headerLine.isVisible()
 
     def content(self) -> typing.Optional[typing.Union[QtWidgets.QWidget, QtWidgets.QLayout]]:
         return self._content
@@ -163,6 +178,17 @@ class ExpanderWidget(QtWidgets.QWidget):
             hint.setWidth(contentHint.width())
         return hint
 
+    def _updateCollapsedHeight(self) -> None:
+        heights = []
+        if not self._toggleButton.isHidden():
+            heights.append(self._toggleButton.sizeHint().height())
+        if not self._headerLine.isHidden():
+            heights.append(self._headerLine.sizeHint().height())
+        self._collapsedHeight = max(heights) if heights else 0
+
+    def _updateHeaderLayoutHeight(self) -> None:
+        self._updateState(expanded=self.isExpanded(), animated=False)
+
     def _updateState(
             self,
             expanded: bool,
@@ -202,35 +228,30 @@ class ExpanderWidget(QtWidgets.QWidget):
             self._toggleAnimation.stop()
             self._toggleAnimation = None
 
-        # Create a new animation group each time one is needed rather than
-        # creating it once and reusing. This is done as it looks like the
-        # animation group can cause a reference loop that will keep the
-        # Expander in memory until gc.collect is explicitly called.
-        self._toggleAnimation = QtCore.QParallelAnimationGroup()
-        self._toggleAnimation.addAnimation(QtCore.QPropertyAnimation(self, b'maximumHeight'))
-        self._toggleAnimation.addAnimation(QtCore.QPropertyAnimation(self._contentArea, b'maximumHeight'))
+        # Create a fresh animation for each transition rather than reusing it.
+        self._toggleAnimation = QtCore.QPropertyAnimation(self, b'maximumHeight')
         self._toggleAnimation.finished.connect(self._animationFinished)
+        self._toggleAnimation.valueChanged.connect(self._updateAnimatedContentAreaHeight)
 
         self._updateContentWidgetSize()
         self._contentHeight = self._contentWidget.height() if self._contentWidget else 0
         requiredHeight = self._collapsedHeight + self._contentHeight
         self.setMinimumHeight(self._collapsedHeight)
-        expanderAnimation: QtCore.QPropertyAnimation = self._toggleAnimation.animationAt(0)
-        expanderAnimation.setDuration(self._animationDuration)
+        self._toggleAnimation.setDuration(self._animationDuration)
         # Continue from current geometry so reversing an animation does not snap.
-        expanderAnimation.setStartValue(self.height())
-        expanderAnimation.setEndValue(requiredHeight if expanding else self._collapsedHeight)
-
-        contentAnimation: QtCore.QPropertyAnimation = self._toggleAnimation.animationAt(1)
-        contentAnimation.setDuration(self._animationDuration)
-        contentAnimation.setStartValue(self._contentArea.height())
-        contentAnimation.setEndValue(self._contentHeight if expanding else 0)
+        self._toggleAnimation.setStartValue(self.height())
+        self._toggleAnimation.setEndValue(requiredHeight if expanding else self._collapsedHeight)
         self._toggleAnimation.start()
 
         # Show the content area if the widget is being expanded. See the note in
         # _updateState for why this is important
         if expanding:
             self._contentArea.setHidden(False)
+
+    def _updateAnimatedContentAreaHeight(self, value: typing.Any) -> None:
+        # The outer height includes the header, so only its remainder is available for content.
+        contentHeight = max(0, int(value) - self._collapsedHeight)
+        self._contentArea.setMaximumHeight(min(contentHeight, self._contentHeight))
 
     def _animationFinished(self) -> None:
         # Hide the content area if the widget has been collapsed. See the note in
@@ -242,6 +263,7 @@ class ExpanderWidget(QtWidgets.QWidget):
             self._contentHeightUpdatePending = False
             if self.isExpanded():
                 self._updateState(expanded=True, animated=False)
+            self._activateParentLayouts()
             return
 
         requiredHeight = self._collapsedHeight
@@ -249,17 +271,32 @@ class ExpanderWidget(QtWidgets.QWidget):
             requiredHeight += self._contentHeight
         # Keep the minimum collapsed during motion; commit the final size after it settles.
         self.setMinimumHeight(requiredHeight)
+        self._contentArea.setMaximumHeight(self._contentHeight if self.isExpanded() else 0)
+        self._activateParentLayouts()
+
+    def _activateParentLayouts(self) -> None:
+        # Flush size changes through layouts inside the scroll area so its range can settle now.
+        # Outer layouts are not involved in sizing the scrollable content.
+        parent = self.parentWidget()
+        while parent:
+            if parent.layout():
+                parent.layout().activate()
+            if isinstance(parent, QtWidgets.QScrollArea):
+                break
+            parent = parent.parentWidget()
 
     def _updateContentHeight(self) -> None:
         # The content height has changed. If the expander is expanded then update its height to
         # match the widget. This is done as an instant update rather than being animated.
         if self.isExpanded():
-            self._updateContentWidgetSize()
+            contentSizeChanged = self._updateContentWidgetSize()
             if self._toggleAnimation:
                 # Defer layout-driven corrections so they cannot interrupt the animation.
-                self._contentHeightUpdatePending = True
+                # Avoid a redundant scroll-area adjustment when the content size is unchanged.
+                self._contentHeightUpdatePending |= contentSizeChanged
                 return
-            self._updateState(expanded=True, animated=False)
+            if contentSizeChanged:
+                self._updateState(expanded=True, animated=False)
 
     def _updateContentWidgetSize(self) -> bool:
         if not self._contentWidget:

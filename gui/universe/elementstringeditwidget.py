@@ -125,7 +125,7 @@ class ElementStringLineEdit(gui.LineEditEx):
         return self.text().replace('?', '')
 
 class ElementStringWidget(QtWidgets.QWidget):
-    stringEdited = QtCore.pyqtSignal(str)
+    textEdited = QtCore.pyqtSignal(str)
 
     _NoWheelFilter = gui.NoWheelEventUnlessFocusedFilter()
 
@@ -174,14 +174,14 @@ class ElementStringWidget(QtWidgets.QWidget):
             QtWidgets.QSizePolicy.Policy.Expanding,
             QtWidgets.QSizePolicy.Policy.Minimum)
 
-    def string(self) -> str:
+    def text(self) -> str:
         elementCodes = {element: combo.currentUserData() for element, combo in self._elementComboBoxes.items()}
         return self._model.formatString(elementCodes)
 
-    def setString(self, string: str) -> None:
+    def setText(self, string: str) -> None:
         string = self._model.sanitizeString(string)
 
-        if string == self.string():
+        if string == self.text():
             return
 
         for element, combo in self._elementComboBoxes.items():
@@ -202,4 +202,4 @@ class ElementStringWidget(QtWidgets.QWidget):
                 combo.setCurrentByUserData('?')
 
     def _handleElementChanged(self) -> None:
-        self.stringEdited.emit(self.string())
+        self.textEdited.emit(self.text())

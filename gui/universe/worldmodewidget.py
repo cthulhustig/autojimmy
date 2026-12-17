@@ -303,8 +303,8 @@ class _PBGStringModel(gui.ElementStringModelInterface):
         return common.ConstSequenceRef(validChars)
 
 class _ElementLineEditWidget(QtWidgets.QWidget):
-    stringEdited = QtCore.pyqtSignal(str)
-    delayedStringEdited = QtCore.pyqtSignal(str)
+    textEdited = QtCore.pyqtSignal(str)
+    delayedTextEdited = QtCore.pyqtSignal(str)
     expandToggled = QtCore.pyqtSignal(bool)
 
     def __init__(
@@ -331,11 +331,11 @@ class _ElementLineEditWidget(QtWidgets.QWidget):
 
         self._updateExpandButton()
 
-    def string(self) -> str:
+    def text(self) -> str:
         return self._lineEdit.text()
 
-    def setString(self, string: str) -> None:
-        self._lineEdit.setText(string)
+    def setText(self, text: str) -> None:
+        self._lineEdit.setText(text)
 
     def expanded(self) -> bool:
         return self._expandButton.isChecked()
@@ -371,10 +371,10 @@ class _ElementLineEditWidget(QtWidgets.QWidget):
     # characters (for example if delete bas been used to delete the last
     # character)
     def _handleStringEdited(self, text: str) -> None:
-        self.stringEdited.emit(self._lineEdit.text())
+        self.textEdited.emit(self._lineEdit.text())
 
     def _handleDelayedStringEdited(self, text: str) -> None:
-        self.delayedStringEdited.emit(self._lineEdit.text())
+        self.delayedTextEdited.emit(self._lineEdit.text())
 
     def _handleExpandToggled(self) -> None:
         self._updateExpandButton()
@@ -479,48 +479,54 @@ class WorldModeWidget(gui.ModeWidget):
 
         self._uwpEditWidget = _ElementLineEditWidget(model=model)
         self._uwpEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
-        self._uwpEditWidget.delayedStringEdited.connect(self._handleUWPStringChanged)
+        self._uwpEditWidget.delayedTextEdited.connect(self._handleUWPStringChanged)
         self._uwpEditWidget.expandToggled.connect(self._handleUWPExpandToggled)
 
         self._uwpElementsWidget = gui.ElementStringWidget(model=model)
-        self._uwpElementsWidget.stringEdited.connect(self._handleUWPStringChanged)
+        self._uwpElementsWidget.textEdited.connect(self._handleUWPStringChanged)
+
+        self._uwpExpander = gui.ExpanderWidget()
+        self._uwpExpander.setHeaderVisible(False)
+        self._uwpExpander.setContent(self._uwpElementsWidget)
 
         layout.addRow('UWP:', self._uwpEditWidget)
-        self._uwpElementWidgetIndex = layout.rowCount()
-        layout.addWidget(self._uwpElementsWidget)
-        layout.setRowVisibility(self._uwpElementWidgetIndex, self._uwpEditWidget.expanded())
+        layout.addWidget(self._uwpExpander)
 
     def _createEconomicsControls(self, layout: gui.FormLayoutEx) -> None:
         model = _EconomicsStringModel()
 
         self._economicsEditWidget = _ElementLineEditWidget(model=model)
         self._economicsEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
-        self._economicsEditWidget.delayedStringEdited.connect(self._handleEconomicsStringChanged)
+        self._economicsEditWidget.delayedTextEdited.connect(self._handleEconomicsStringChanged)
         self._economicsEditWidget.expandToggled.connect(self._handleEconomicsExpandToggled)
 
         self._economicsElementsWidget = gui.ElementStringWidget(model=model)
-        self._economicsElementsWidget.stringEdited.connect(self._handleEconomicsStringChanged)
+        self._economicsElementsWidget.textEdited.connect(self._handleEconomicsStringChanged)
+
+        self._economicsExpander = gui.ExpanderWidget()
+        self._economicsExpander.setHeaderVisible(False)
+        self._economicsExpander.setContent(self._economicsElementsWidget)
 
         layout.addRow('Economics:', self._economicsEditWidget)
-        self._economicsElementWidgetIndex = layout.rowCount()
-        layout.addWidget(self._economicsElementsWidget)
-        layout.setRowVisibility(self._economicsElementWidgetIndex, self._economicsEditWidget.expanded())
+        layout.addWidget(self._economicsExpander)
 
     def _createCultureControls(self, layout: gui.FormLayoutEx) -> None:
         model = _CultureStringModel()
 
         self._cultureEditWidget = _ElementLineEditWidget(model=model)
         self._cultureEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
-        self._cultureEditWidget.delayedStringEdited.connect(self._handleCultureStringChanged)
+        self._cultureEditWidget.delayedTextEdited.connect(self._handleCultureStringChanged)
         self._cultureEditWidget.expandToggled.connect(self._handleCultureExpandToggled)
 
         self._cultureElementsWidget = gui.ElementStringWidget(model=model)
-        self._cultureElementsWidget.stringEdited.connect(self._handleCultureStringChanged)
+        self._cultureElementsWidget.textEdited.connect(self._handleCultureStringChanged)
+
+        self._cultureExpander = gui.ExpanderWidget()
+        self._cultureExpander.setHeaderVisible(False)
+        self._cultureExpander.setContent(self._cultureElementsWidget)
 
         layout.addRow('Culture:', self._cultureEditWidget)
-        self._cultureElementWidgetIndex = layout.rowCount()
-        layout.addWidget(self._cultureElementsWidget)
-        layout.setRowVisibility(self._cultureElementWidgetIndex, self._cultureEditWidget.expanded())
+        layout.addWidget(self._cultureExpander)
 
     def _createNobilitiesControls(self, layout: gui.FormLayoutEx) -> None:
         self._nobilitiesChipList = gui.EnumChipList(
@@ -543,16 +549,18 @@ class WorldModeWidget(gui.ModeWidget):
 
         self._pbgEditWidget = _ElementLineEditWidget(model=model)
         self._pbgEditWidget.setDelayedSignalMs(WorldModeWidget._DelayedEditMs)
-        self._pbgEditWidget.delayedStringEdited.connect(self._handlePBGStringChanged)
+        self._pbgEditWidget.delayedTextEdited.connect(self._handlePBGStringChanged)
         self._pbgEditWidget.expandToggled.connect(self._handlePBGExpandToggled)
 
         self._pbgElementsWidget = gui.ElementStringWidget(model=model)
-        self._pbgElementsWidget.stringEdited.connect(self._handlePBGStringChanged)
+        self._pbgElementsWidget.textEdited.connect(self._handlePBGStringChanged)
+
+        self._pbgExpander = gui.ExpanderWidget()
+        self._pbgExpander.setHeaderVisible(False)
+        self._pbgExpander.setContent(self._pbgElementsWidget)
 
         layout.addRow('PBG:', self._pbgEditWidget)
-        self._pbgElementWidgetIndex = layout.rowCount()
-        layout.addWidget(self._pbgElementsWidget)
-        layout.setRowVisibility(self._pbgElementWidgetIndex, self._pbgEditWidget.expanded())
+        layout.addWidget(self._pbgExpander)
 
     def _createSystemWorldsControls(self, layout: gui.FormLayoutEx) -> None:
         self._systemWorldSpinBox = gui.SystemWorldsSpinBox()
@@ -646,14 +654,14 @@ class WorldModeWidget(gui.ModeWidget):
                 self._nameEdit.setText(self._world.name())
                 self._allegianceComboBox.setCurrentAllegiance(self._world.allegiance())
                 self._zoneComboBox.setCurrentZone(self._world.zone())
-                self._uwpEditWidget.setString(self._world.uwp().string())
-                self._uwpElementsWidget.setString(self._world.uwp().string())
-                self._economicsEditWidget.setString(self._world.economics().string())
-                self._economicsElementsWidget.setString(self._world.economics().string())
-                self._cultureEditWidget.setString(self._world.culture().string())
-                self._cultureElementsWidget.setString(self._world.culture().string())
-                self._pbgEditWidget.setString(self._world.pbg().string())
-                self._pbgElementsWidget.setString(self._world.pbg().string())
+                self._uwpEditWidget.setText(self._world.uwp().string())
+                self._uwpElementsWidget.setText(self._world.uwp().string())
+                self._economicsEditWidget.setText(self._world.economics().string())
+                self._economicsElementsWidget.setText(self._world.economics().string())
+                self._cultureEditWidget.setText(self._world.culture().string())
+                self._cultureElementsWidget.setText(self._world.culture().string())
+                self._pbgEditWidget.setText(self._world.pbg().string())
+                self._pbgElementsWidget.setText(self._world.pbg().string())
                 self._systemWorldSpinBox.setValue(self._world.numberOfSystemWorlds())
                 self._nobilitiesChipList.setCurrentEnums(self._world.nobilities().elements())
                 self._basesChipList.setCurrentEnums(self._world.bases().elements())
@@ -779,44 +787,36 @@ class WorldModeWidget(gui.ModeWidget):
         #self._stellarTable.flushDelayedSignals()
 
     def _handleUWPStringChanged(self, string: str) -> None:
-        self._uwpEditWidget.setString(string)
+        self._uwpEditWidget.setText(string)
         self._uwpElementsWidget.setString(string)
         self._handleModifyWorld()
 
     def _handleUWPExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._uwpElementWidgetIndex, expand)
+        self._uwpExpander.setExpanded(expand)
 
     def _handleEconomicsStringChanged(self, string: str) -> None:
-        self._economicsEditWidget.setString(string)
-        self._economicsElementsWidget.setString(string)
+        self._economicsEditWidget.setText(string)
+        self._economicsElementsWidget.setText(string)
         self._handleModifyWorld()
 
     def _handleEconomicsExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._economicsElementWidgetIndex, expand)
+        self._economicsExpander.setExpanded(expand)
 
     def _handleCultureStringChanged(self, string: str) -> None:
-        self._cultureEditWidget.setString(string)
-        self._cultureElementsWidget.setString(string)
+        self._cultureEditWidget.setText(string)
+        self._cultureElementsWidget.setText(string)
         self._handleModifyWorld()
 
     def _handleCultureExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._cultureElementWidgetIndex, expand)
+        self._cultureExpander.setExpanded(expand)
 
     def _handlePBGStringChanged(self, string: str) -> None:
-        self._pbgEditWidget.setString(string)
-        self._pbgElementsWidget.setString(string)
+        self._pbgEditWidget.setText(string)
+        self._pbgElementsWidget.setText(string)
         self._handleModifyWorld()
 
     def _handlePBGExpandToggled(self, expand: bool) -> None:
-        layout = self.layout()
-        if isinstance(layout, gui.FormLayoutEx):
-            layout.setRowVisibility(self._pbgElementWidgetIndex, expand)
+        self._pbgExpander.setExpanded(expand)
 
     def _handleUniverseContentChanged(
             self,
@@ -910,10 +910,10 @@ class WorldModeWidget(gui.ModeWidget):
                 name=self._nameEdit.text() if self._nameEdit.text() else None,
                 allegiance=self._allegianceComboBox.currentAllegiance(),
                 zone=self._zoneComboBox.currentZone(),
-                uwp=astronomer.UWP.fromString(self._uwpEditWidget.string()),
-                economics=astronomer.Economics.fromString(self._economicsEditWidget.string()),
-                culture=astronomer.Culture.fromString(self._cultureEditWidget.string()),
-                pbg=astronomer.PBG.fromString(self._pbgEditWidget.string()),
+                uwp=astronomer.UWP.fromString(self._uwpEditWidget.text()),
+                economics=astronomer.Economics.fromString(self._economicsEditWidget.text()),
+                culture=astronomer.Culture.fromString(self._cultureEditWidget.text()),
+                pbg=astronomer.PBG.fromString(self._pbgEditWidget.text()),
                 systemWorlds=self._systemWorldSpinBox.value(),
                 nobilities=astronomer.Nobilities(self._nobilitiesChipList.currentEnums()),
                 bases=astronomer.Bases(self._basesChipList.currentEnums()),
