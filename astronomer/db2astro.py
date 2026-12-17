@@ -330,11 +330,11 @@ def convertDbSystemsToAstronomerWorlds(
                             exc_info=ex)
 
                     dbTradeCodes = dbMainWorld.tradeCodes()
-                    tradeCodes: typing.Optional[typing.List[traveller.TradeCode]] = None
+                    tradeCodes: typing.Optional[typing.List[astronomer.TradeCode]] = None
                     if dbTradeCodes:
                         tradeCodes = []
                         for dbTradeCode in dbTradeCodes:
-                            tradeCode = traveller.tradeCode(tradeCodeString=dbTradeCode.code())
+                            tradeCode = astronomer.tradeCode(tradeCodeString=dbTradeCode.code())
                             if not tradeCode:
                                 logging.warning('Ignoring trade code {objectId!r} with unknown code {code!r} {context}'.format(
                                     objectId=dbTradeCode.id(),

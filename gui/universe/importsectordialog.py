@@ -152,7 +152,7 @@ class ImportSectorDialog(gui.DialogEx):
 
     def _setupOptionControls(self) -> None:
         self._tradeCodeRulesComboBox = gui.EnumComboBox(
-            type=traveller.TradeCodeRules)
+            type=astronomer.TradeCodeRules)
 
         self._regenerateTradeCodesCheckBox = gui.TogglableWidget(
             widget=self._tradeCodeRulesComboBox)
@@ -420,7 +420,7 @@ class ImportSectorDialog(gui.DialogEx):
 
     def _regenerateTradeCodes(
             self,
-            ruleSystem: traveller.TradeCodeRules,
+            ruleSystem: astronomer.TradeCodeRules,
             rawWorld: survey.RawWorld
             ) -> survey.RawWorld:
         rawUWP = rawWorld.uwp()
@@ -430,7 +430,7 @@ class ImportSectorDialog(gui.DialogEx):
         rawRemarks = rawWorld.remarks()
         rawTradeCodes = rawRemarks.tradeCodes() if rawRemarks else None
 
-        rawTradeCodes = traveller.tradeCodesToStrings(traveller.calculateTradeCodes(
+        rawTradeCodes = astronomer.tradeCodesToStrings(astronomer.calculateTradeCodes(
             uwp=survey.formatUWPString(
                 starport=rawUWP.starport(),
                 worldSize=rawUWP.worldSize(),
@@ -441,7 +441,7 @@ class ImportSectorDialog(gui.DialogEx):
                 lawLevel=rawUWP.lawLevel(),
                 techLevel=rawUWP.techLevel()),
             ruleSystem=ruleSystem,
-            mergeTradeCodes=traveller.tradeCodes(rawTradeCodes) if rawTradeCodes else None))
+            mergeTradeCodes=astronomer.tradeCodes(rawTradeCodes) if rawTradeCodes else None))
 
         if rawRemarks:
             rawRemarks = survey.RawRemarks(

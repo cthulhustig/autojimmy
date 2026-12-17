@@ -636,9 +636,9 @@ class WorldFilterDialog(gui.DialogEx):
             textMap=_ListFilterOperationTextMap)
 
         self._tradeCodeFilterValuesList = _EnumOptionWidget(
-            type=traveller.TradeCode,
+            type=astronomer.TradeCode,
             columnCount=3,
-            textMap=traveller.tradeCodeNameMap(),
+            textMap=astronomer.tradeCodeNameMap(),
             sortAlphabetically=True)
 
         layout = gui.FormLayoutEx()

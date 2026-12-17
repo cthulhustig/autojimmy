@@ -49,11 +49,11 @@ class _TradeGoodDefinition(object):
             basePrice: int,
             availableTonsD6Count: int,
             availableTonsMultiplier: int,
-            availabilityTradeCodes: typing.Optional[typing.Iterable[traveller.TradeCode]] = None, # None means available everywhere
-            buyTradeCodeDmMap: typing.Optional[typing.Mapping[traveller.TradeCode, int]] = None,
+            availabilityTradeCodes: typing.Optional[typing.Iterable[astronomer.TradeCode]] = None, # None means available everywhere
+            buyTradeCodeDmMap: typing.Optional[typing.Mapping[astronomer.TradeCode, int]] = None,
             buyAmberZoneDm: typing.Optional[int] = None,
             buyRedZoneDm: typing.Optional[int] = None,
-            sellTradeCodeDmMap: typing.Optional[typing.Mapping[traveller.TradeCode, int]] = None,
+            sellTradeCodeDmMap: typing.Optional[typing.Mapping[astronomer.TradeCode, int]] = None,
             sellAmberZoneDm: typing.Optional[int] = None,
             sellRedZoneDm: typing.Optional[int] = None,
             illegalLawLevel: typing.Optional[int] = None, # None means legal at all law levels
@@ -79,7 +79,7 @@ class _TradeGoodDefinition(object):
             for tradeCode, tradeCodeDm in buyTradeCodeDmMap.items():
                 self._buyTradeCodeDmMap[tradeCode] = common.ScalarCalculation(
                     value=tradeCodeDm,
-                    name=f'{traveller.tradeCodeName(tradeCode)} Purchase DM')
+                    name=f'{astronomer.tradeCodeName(tradeCode)} Purchase DM')
 
         self._buyAmberZoneDm = None
         if buyAmberZoneDm:
@@ -98,7 +98,7 @@ class _TradeGoodDefinition(object):
             for tradeCode, tradeCodeDm in sellTradeCodeDmMap.items():
                 self._sellTradeCodes[tradeCode] = common.ScalarCalculation(
                     value=tradeCodeDm,
-                    name=f'{traveller.tradeCodeName(tradeCode)} Sale DM')
+                    name=f'{astronomer.tradeCodeName(tradeCode)} Sale DM')
 
         self._sellAmberZoneDm = None
         if sellAmberZoneDm:
@@ -129,10 +129,10 @@ class _TradeGoodDefinition(object):
     def availableTonsMultiplier(self) -> common.ScalarCalculation:
         return self._availableTonsMultiplier
 
-    def availabilityTradeCodes(self) -> typing.Iterable[traveller.TradeCode]:
+    def availabilityTradeCodes(self) -> typing.Iterable[astronomer.TradeCode]:
         return self._availabilityTradeCodes
 
-    def buyTradeCodeDmMap(self) -> typing.Mapping[traveller.TradeCode, common.ScalarCalculation]:
+    def buyTradeCodeDmMap(self) -> typing.Mapping[astronomer.TradeCode, common.ScalarCalculation]:
         return self._buyTradeCodeDmMap
 
     def buyAmberZoneDm(self) -> typing.Optional[common.ScalarCalculation]:
@@ -141,7 +141,7 @@ class _TradeGoodDefinition(object):
     def buyRedZoneDm(self) -> typing.Optional[common.ScalarCalculation]:
         return self._buyRedZoneDm
 
-    def sellTradeCodeDmMap(self) -> typing.Mapping[traveller.TradeCode, common.ScalarCalculation]:
+    def sellTradeCodeDmMap(self) -> typing.Mapping[astronomer.TradeCode, common.ScalarCalculation]:
         return self._sellTradeCodes
 
     def sellAmberZoneDm(self) -> typing.Optional[common.ScalarCalculation]:
@@ -473,7 +473,7 @@ class TradeGood(object):
     def _calculateTradeCodeDm(
             self,
             world: astronomer.World,
-            tradeCodeDmMap: typing.Mapping[traveller.TradeCode, common.ScalarCalculation],
+            tradeCodeDmMap: typing.Mapping[astronomer.TradeCode, common.ScalarCalculation],
             amberZoneDm: typing.Optional[common.ScalarCalculation],
             redZoneDm: typing.Optional[common.ScalarCalculation]
             ) -> typing.Optional[common.ScalarCalculation]:
@@ -865,14 +865,14 @@ _Mgt2TradeGoodData = [
         name='Common Electronics',
         basePrice=20000,
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 3,
-            traveller.TradeCode.RichWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 3,
+            astronomer.TradeCode.RichWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 2,
-            traveller.TradeCode.LowTechWorld: 1,
-            traveller.TradeCode.PoorWorld: 1
+            astronomer.TradeCode.NonIndustrialWorld: 2,
+            astronomer.TradeCode.LowTechWorld: 1,
+            astronomer.TradeCode.PoorWorld: 1
         },
         availableTonsD6Count=2,
         availableTonsMultiplier=10), # 2D x 10
@@ -882,12 +882,12 @@ _Mgt2TradeGoodData = [
         name='Common Industrial Goods',
         basePrice=10000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.NonAgriculturalWorld: 2,
-                traveller.TradeCode.IndustrialWorld: 5
+                astronomer.TradeCode.NonAgriculturalWorld: 2,
+                astronomer.TradeCode.IndustrialWorld: 5
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 3,
-            traveller.TradeCode.AgriculturalWorld: 2
+            astronomer.TradeCode.NonIndustrialWorld: 3,
+            astronomer.TradeCode.AgriculturalWorld: 2
         },
         availableTonsD6Count=2,
         availableTonsMultiplier=10), # 2D x 10
@@ -897,12 +897,12 @@ _Mgt2TradeGoodData = [
         name='Common Manufactured Goods',
         basePrice=20000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.NonAgriculturalWorld: 2,
-                traveller.TradeCode.IndustrialWorld: 5
+                astronomer.TradeCode.NonAgriculturalWorld: 2,
+                astronomer.TradeCode.IndustrialWorld: 5
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 3,
-            traveller.TradeCode.HighPopulationWorld: 2
+            astronomer.TradeCode.NonIndustrialWorld: 3,
+            astronomer.TradeCode.HighPopulationWorld: 2
         },
         availableTonsD6Count=2,
         availableTonsMultiplier=10), # 2D x 10
@@ -912,12 +912,12 @@ _Mgt2TradeGoodData = [
         name='Common Raw Materials',
         basePrice=5000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.AgriculturalWorld: 3,
-                traveller.TradeCode.GardenWorld: 2
+                astronomer.TradeCode.AgriculturalWorld: 3,
+                astronomer.TradeCode.GardenWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.PoorWorld: 2
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.PoorWorld: 2
         },
         availableTonsD6Count=2,
         availableTonsMultiplier=20), # 2D x 20
@@ -927,16 +927,16 @@ _Mgt2TradeGoodData = [
         name='Common Consumables',
         basePrice=500,
         buyTradeCodeDmMap={
-                traveller.TradeCode.AgriculturalWorld: 3,
-                traveller.TradeCode.WaterWorld: 2,
-                traveller.TradeCode.GardenWorld: 1,
-                traveller.TradeCode.AsteroidBelt: -4
+                astronomer.TradeCode.AgriculturalWorld: 3,
+                astronomer.TradeCode.WaterWorld: 2,
+                astronomer.TradeCode.GardenWorld: 1,
+                astronomer.TradeCode.AsteroidBelt: -4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 1,
-            traveller.TradeCode.FluidWorld: 1,
-            traveller.TradeCode.IceCappedWorld: 1,
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.AsteroidBelt: 1,
+            astronomer.TradeCode.FluidWorld: 1,
+            astronomer.TradeCode.IceCappedWorld: 1,
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         availableTonsD6Count=2,
         availableTonsMultiplier=20), # 2D x 20
@@ -946,11 +946,11 @@ _Mgt2TradeGoodData = [
         name='Common Ore',
         basePrice=1000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.AsteroidBelt: 4
+                astronomer.TradeCode.AsteroidBelt: 4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=2,
         availableTonsMultiplier=20), # 2D x 20
@@ -960,17 +960,17 @@ _Mgt2TradeGoodData = [
         name='Advanced Electronics',
         basePrice=100000,
         availabilityTradeCodes=[
-                traveller.TradeCode.IndustrialWorld,
-                traveller.TradeCode.HighTechWorld
+                astronomer.TradeCode.IndustrialWorld,
+                astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 3
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 3
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 1,
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.AsteroidBelt: 3
+            astronomer.TradeCode.NonIndustrialWorld: 1,
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.AsteroidBelt: 3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -980,16 +980,16 @@ _Mgt2TradeGoodData = [
         name='Advanced Machine Parts',
         basePrice=75000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -999,15 +999,15 @@ _Mgt2TradeGoodData = [
         name='Advanced Manufactured Goods',
         basePrice=100000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 1,
-            traveller.TradeCode.RichWorld: 2
+            astronomer.TradeCode.HighPopulationWorld: 1,
+            astronomer.TradeCode.RichWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1017,14 +1017,14 @@ _Mgt2TradeGoodData = [
         name='Advanced Weapons',
         basePrice=150000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.PoorWorld: 1
+            astronomer.TradeCode.PoorWorld: 1
         },
         sellAmberZoneDm=2,
         sellRedZoneDm=4,
@@ -1039,15 +1039,15 @@ _Mgt2TradeGoodData = [
         name='Advanced Vehicles',
         basePrice=180000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.RichWorld: 2
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.RichWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1057,15 +1057,15 @@ _Mgt2TradeGoodData = [
         name='Biochemicals',
         basePrice=50000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 1,
-            traveller.TradeCode.WaterWorld: 2
+            astronomer.TradeCode.AgriculturalWorld: 1,
+            astronomer.TradeCode.WaterWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2
+            astronomer.TradeCode.IndustrialWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1075,18 +1075,18 @@ _Mgt2TradeGoodData = [
         name='Crystals & Gems',
         basePrice=20000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.IceCappedWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.IceCappedWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.DesertWorld: 1,
-            traveller.TradeCode.IceCappedWorld: 1,
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.DesertWorld: 1,
+            astronomer.TradeCode.IceCappedWorld: 1,
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.RichWorld: 2,
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1096,15 +1096,15 @@ _Mgt2TradeGoodData = [
         name='Cybernetics',
         basePrice=250000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.HighTechWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 1,
-            traveller.TradeCode.IceCappedWorld: 1,
-            traveller.TradeCode.RichWorld: 2
+            astronomer.TradeCode.AsteroidBelt: 1,
+            astronomer.TradeCode.IceCappedWorld: 1,
+            astronomer.TradeCode.RichWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1114,14 +1114,14 @@ _Mgt2TradeGoodData = [
         name='Live Animals',
         basePrice=10000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.GardenWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.GardenWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2
+            astronomer.TradeCode.AgriculturalWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.LowPopulationWorld: 3
+            astronomer.TradeCode.LowPopulationWorld: 3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1131,17 +1131,17 @@ _Mgt2TradeGoodData = [
         name='Luxury Consumables',
         basePrice=20000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.GardenWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.GardenWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.WaterWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.WaterWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.HighPopulationWorld: 2
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.HighPopulationWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1151,13 +1151,13 @@ _Mgt2TradeGoodData = [
         name='Luxury Goods',
         basePrice=200000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighPopulationWorld
+            astronomer.TradeCode.HighPopulationWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 4
+            astronomer.TradeCode.RichWorld: 4
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1167,16 +1167,16 @@ _Mgt2TradeGoodData = [
         name='Medical Supplies',
         basePrice=50000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighTechWorld,
-            traveller.TradeCode.HighPopulationWorld
+            astronomer.TradeCode.HighTechWorld,
+            astronomer.TradeCode.HighPopulationWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.PoorWorld: 1,
-            traveller.TradeCode.RichWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.PoorWorld: 1,
+            astronomer.TradeCode.RichWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1186,18 +1186,18 @@ _Mgt2TradeGoodData = [
         name='Petrochemicals',
         basePrice=10000,
         availabilityTradeCodes=[
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.FluidWorld,
-            traveller.TradeCode.IceCappedWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.FluidWorld,
+            astronomer.TradeCode.IceCappedWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.DesertWorld: 2
+            astronomer.TradeCode.DesertWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.AgriculturalWorld: 1,
-            traveller.TradeCode.LowTechWorld: 2
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.AgriculturalWorld: 1,
+            astronomer.TradeCode.LowTechWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1207,18 +1207,18 @@ _Mgt2TradeGoodData = [
         name='Pharmaceuticals',
         basePrice=100000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.HighPopulationWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.HighPopulationWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.LowTechWorld: 1
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.LowTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1228,14 +1228,14 @@ _Mgt2TradeGoodData = [
         name='Polymers',
         basePrice=7000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld
+            astronomer.TradeCode.IndustrialWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1245,20 +1245,20 @@ _Mgt2TradeGoodData = [
         name='Precious Metals',
         basePrice=50000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AsteroidBelt,
-                traveller.TradeCode.DesertWorld,
-                traveller.TradeCode.IceCappedWorld,
-                traveller.TradeCode.FluidWorld
+                astronomer.TradeCode.AsteroidBelt,
+                astronomer.TradeCode.DesertWorld,
+                astronomer.TradeCode.IceCappedWorld,
+                astronomer.TradeCode.FluidWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 3,
-            traveller.TradeCode.DesertWorld: 1,
-            traveller.TradeCode.IceCappedWorld: 2,
+            astronomer.TradeCode.AsteroidBelt: 3,
+            astronomer.TradeCode.DesertWorld: 1,
+            astronomer.TradeCode.IceCappedWorld: 2,
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 3,
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.RichWorld: 3,
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1268,19 +1268,19 @@ _Mgt2TradeGoodData = [
         name='Radioactives',
         basePrice=1000000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.LowPopulationWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.LowPopulationWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.LowPopulationWorld: 2
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.LowPopulationWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.HighTechWorld: 1,
-            traveller.TradeCode.NonIndustrialWorld: -2,
-            traveller.TradeCode.AgriculturalWorld: -3
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.HighTechWorld: 1,
+            astronomer.TradeCode.NonIndustrialWorld: -2,
+            astronomer.TradeCode.AgriculturalWorld: -3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1290,14 +1290,14 @@ _Mgt2TradeGoodData = [
         name='Robots',
         basePrice=400000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld
+            astronomer.TradeCode.IndustrialWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1307,17 +1307,17 @@ _Mgt2TradeGoodData = [
         name='Spices',
         basePrice=6000,
         availabilityTradeCodes=[
-            traveller.TradeCode.GardenWorld,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.GardenWorld,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.DesertWorld: 2
+            astronomer.TradeCode.DesertWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 2,
-            traveller.TradeCode.RichWorld: 3,
-            traveller.TradeCode.PoorWorld: 3
+            astronomer.TradeCode.HighPopulationWorld: 2,
+            astronomer.TradeCode.RichWorld: 3,
+            astronomer.TradeCode.PoorWorld: 3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1327,15 +1327,15 @@ _Mgt2TradeGoodData = [
         name='Textiles',
         basePrice=3000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.NonIndustrialWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.NonIndustrialWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 7
+            astronomer.TradeCode.AgriculturalWorld: 7
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 3,
-            traveller.TradeCode.NonAgriculturalWorld: 2
+            astronomer.TradeCode.HighPopulationWorld: 3,
+            astronomer.TradeCode.NonAgriculturalWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -1345,15 +1345,15 @@ _Mgt2TradeGoodData = [
         name='Uncommon Ore',
         basePrice=5000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AsteroidBelt,
-                traveller.TradeCode.IceCappedWorld
+                astronomer.TradeCode.AsteroidBelt,
+                astronomer.TradeCode.IceCappedWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 4
+            astronomer.TradeCode.AsteroidBelt: 4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -1363,17 +1363,17 @@ _Mgt2TradeGoodData = [
         name='Uncommon Raw Materials',
         basePrice=20000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.DesertWorld,
-                traveller.TradeCode.WaterWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.DesertWorld,
+                astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.WaterWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.WaterWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1383,15 +1383,15 @@ _Mgt2TradeGoodData = [
         name='Wood',
         basePrice=1000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.GardenWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.GardenWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 6
+            astronomer.TradeCode.AgriculturalWorld: 6
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.IndustrialWorld: 1
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.IndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -1401,16 +1401,16 @@ _Mgt2TradeGoodData = [
         name='Vehicles',
         basePrice=15000,
         availabilityTradeCodes=[
-                traveller.TradeCode.IndustrialWorld,
-                traveller.TradeCode.HighTechWorld
+                astronomer.TradeCode.IndustrialWorld,
+                astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 2,
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.NonIndustrialWorld: 2,
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1420,14 +1420,14 @@ _Mgt2TradeGoodData = [
         name='Illegal Biochemicals',
         basePrice=50000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.WaterWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.WaterWorld: 2
+            astronomer.TradeCode.WaterWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 6
+            astronomer.TradeCode.IndustrialWorld: 6
         },
         illegalLawLevel=0, # Illegal at all law levels
         availableTonsD6Count=1,
@@ -1438,15 +1438,15 @@ _Mgt2TradeGoodData = [
         name='Illegal Cybernetics',
         basePrice=250000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.HighTechWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 4,
-            traveller.TradeCode.IceCappedWorld: 4,
-            traveller.TradeCode.RichWorld: 8
+            astronomer.TradeCode.AsteroidBelt: 4,
+            astronomer.TradeCode.IceCappedWorld: 4,
+            astronomer.TradeCode.RichWorld: 8
         },
         sellAmberZoneDm=6,
         sellRedZoneDm=6,
@@ -1459,20 +1459,20 @@ _Mgt2TradeGoodData = [
         name='Illegal Drugs',
         basePrice=100000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.HighPopulationWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.HighPopulationWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 1,
-            traveller.TradeCode.DesertWorld: 1,
-            traveller.TradeCode.GardenWorld: 1,
-            traveller.TradeCode.WaterWorld: 1,
+            astronomer.TradeCode.AsteroidBelt: 1,
+            astronomer.TradeCode.DesertWorld: 1,
+            astronomer.TradeCode.GardenWorld: 1,
+            astronomer.TradeCode.WaterWorld: 1,
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 6,
-            traveller.TradeCode.HighPopulationWorld: 6
+            astronomer.TradeCode.RichWorld: 6,
+            astronomer.TradeCode.HighPopulationWorld: 6
         },
         illegalLawLevel=0, # Illegal at all law levels
         availableTonsD6Count=1,
@@ -1483,17 +1483,17 @@ _Mgt2TradeGoodData = [
         name='Illegal Luxuries',
         basePrice=50000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.GardenWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.GardenWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.WaterWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.WaterWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 6,
-            traveller.TradeCode.HighPopulationWorld: 4
+            astronomer.TradeCode.RichWorld: 6,
+            astronomer.TradeCode.HighPopulationWorld: 4
         },
         illegalLawLevel=0, # Illegal at all law levels
         availableTonsD6Count=1,
@@ -1504,14 +1504,14 @@ _Mgt2TradeGoodData = [
         name='Illegal Weapons',
         basePrice=150000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.PoorWorld: 6
+            astronomer.TradeCode.PoorWorld: 6
         },
         sellAmberZoneDm=8,
         sellRedZoneDm=10,
@@ -1658,14 +1658,14 @@ _MgtTradeGoodData = [
         name='Basic Electronics',
         basePrice=10000,
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 3,
-            traveller.TradeCode.RichWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 3,
+            astronomer.TradeCode.RichWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 2,
-            traveller.TradeCode.LowTechWorld: 1,
-            traveller.TradeCode.PoorWorld: 1
+            astronomer.TradeCode.NonIndustrialWorld: 2,
+            astronomer.TradeCode.LowTechWorld: 1,
+            astronomer.TradeCode.PoorWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1675,12 +1675,12 @@ _MgtTradeGoodData = [
         name='Basic Machine Parts',
         basePrice=10000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.NonAgriculturalWorld: 2,
-                traveller.TradeCode.IndustrialWorld: 5
+                astronomer.TradeCode.NonAgriculturalWorld: 2,
+                astronomer.TradeCode.IndustrialWorld: 5
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 3,
-            traveller.TradeCode.AgriculturalWorld: 2
+            astronomer.TradeCode.NonIndustrialWorld: 3,
+            astronomer.TradeCode.AgriculturalWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1690,12 +1690,12 @@ _MgtTradeGoodData = [
         name='Basic Manufactured Goods',
         basePrice=10000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.NonAgriculturalWorld: 2,
-                traveller.TradeCode.IndustrialWorld: 5
+                astronomer.TradeCode.NonAgriculturalWorld: 2,
+                astronomer.TradeCode.IndustrialWorld: 5
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 3,
-            traveller.TradeCode.HighPopulationWorld: 2
+            astronomer.TradeCode.NonIndustrialWorld: 3,
+            astronomer.TradeCode.HighPopulationWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1705,12 +1705,12 @@ _MgtTradeGoodData = [
         name='Basic Raw Materials',
         basePrice=5000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.AgriculturalWorld: 3,
-                traveller.TradeCode.GardenWorld: 2
+                astronomer.TradeCode.AgriculturalWorld: 3,
+                astronomer.TradeCode.GardenWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.PoorWorld: 2
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.PoorWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -1720,16 +1720,16 @@ _MgtTradeGoodData = [
         name='Basic Consumables',
         basePrice=2000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.AgriculturalWorld: 3,
-                traveller.TradeCode.WaterWorld: 2,
-                traveller.TradeCode.GardenWorld: 1,
-                traveller.TradeCode.AsteroidBelt: -4
+                astronomer.TradeCode.AgriculturalWorld: 3,
+                astronomer.TradeCode.WaterWorld: 2,
+                astronomer.TradeCode.GardenWorld: 1,
+                astronomer.TradeCode.AsteroidBelt: -4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 1,
-            traveller.TradeCode.FluidWorld: 1,
-            traveller.TradeCode.IceCappedWorld: 1,
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.AsteroidBelt: 1,
+            astronomer.TradeCode.FluidWorld: 1,
+            astronomer.TradeCode.IceCappedWorld: 1,
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -1739,11 +1739,11 @@ _MgtTradeGoodData = [
         name='Basic Ore',
         basePrice=1000,
         buyTradeCodeDmMap={
-                traveller.TradeCode.AsteroidBelt: 4
+                astronomer.TradeCode.AsteroidBelt: 4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -1753,17 +1753,17 @@ _MgtTradeGoodData = [
         name='Advanced Electronics',
         basePrice=100000,
         availabilityTradeCodes=[
-                traveller.TradeCode.IndustrialWorld,
-                traveller.TradeCode.HighTechWorld
+                astronomer.TradeCode.IndustrialWorld,
+                astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 3
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 3
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 1,
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.AsteroidBelt: 3
+            astronomer.TradeCode.NonIndustrialWorld: 1,
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.AsteroidBelt: 3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1773,16 +1773,16 @@ _MgtTradeGoodData = [
         name='Advanced Machine Parts',
         basePrice=75000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1792,15 +1792,15 @@ _MgtTradeGoodData = [
         name='Advanced Manufactured Goods',
         basePrice=100000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 1,
-            traveller.TradeCode.RichWorld: 2
+            astronomer.TradeCode.HighPopulationWorld: 1,
+            astronomer.TradeCode.RichWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1810,14 +1810,14 @@ _MgtTradeGoodData = [
         name='Advanced Weapons',
         basePrice=150000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.PoorWorld: 1
+            astronomer.TradeCode.PoorWorld: 1
         },
         sellAmberZoneDm=2,
         sellRedZoneDm=4,
@@ -1832,15 +1832,15 @@ _MgtTradeGoodData = [
         name='Advanced Vehicles',
         basePrice=180000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.RichWorld: 2
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.RichWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1850,15 +1850,15 @@ _MgtTradeGoodData = [
         name='Biochemicals',
         basePrice=50000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 1,
-            traveller.TradeCode.WaterWorld: 2
+            astronomer.TradeCode.AgriculturalWorld: 1,
+            astronomer.TradeCode.WaterWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2
+            astronomer.TradeCode.IndustrialWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1868,18 +1868,18 @@ _MgtTradeGoodData = [
         name='Crystals & Gems',
         basePrice=20000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.IceCappedWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.IceCappedWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.DesertWorld: 1,
-            traveller.TradeCode.IceCappedWorld: 1,
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.DesertWorld: 1,
+            astronomer.TradeCode.IceCappedWorld: 1,
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.RichWorld: 2,
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1889,12 +1889,12 @@ _MgtTradeGoodData = [
         name='Cybernetics',
         basePrice=250000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.HighTechWorld
         ],
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 1,
-            traveller.TradeCode.IceCappedWorld: 1,
-            traveller.TradeCode.RichWorld: 2
+            astronomer.TradeCode.AsteroidBelt: 1,
+            astronomer.TradeCode.IceCappedWorld: 1,
+            astronomer.TradeCode.RichWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1904,14 +1904,14 @@ _MgtTradeGoodData = [
         name='Live Animals',
         basePrice=10000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.GardenWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.GardenWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2
+            astronomer.TradeCode.AgriculturalWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.LowPopulationWorld: 3
+            astronomer.TradeCode.LowPopulationWorld: 3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1921,17 +1921,17 @@ _MgtTradeGoodData = [
         name='Luxury Consumables',
         basePrice=20000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.GardenWorld,
-                traveller.TradeCode.WaterWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.GardenWorld,
+                astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.WaterWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.WaterWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.HighPopulationWorld: 2
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.HighPopulationWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1941,10 +1941,10 @@ _MgtTradeGoodData = [
         name='Luxury Goods',
         basePrice=200000,
         availabilityTradeCodes=[
-                traveller.TradeCode.HighPopulationWorld
+                astronomer.TradeCode.HighPopulationWorld
         ],
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 4
+            astronomer.TradeCode.RichWorld: 4
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -1954,16 +1954,16 @@ _MgtTradeGoodData = [
         name='Medical Supplies',
         basePrice=50000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighTechWorld,
-            traveller.TradeCode.HighPopulationWorld
+            astronomer.TradeCode.HighTechWorld,
+            astronomer.TradeCode.HighPopulationWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.PoorWorld: 1,
-            traveller.TradeCode.RichWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.PoorWorld: 1,
+            astronomer.TradeCode.RichWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -1973,18 +1973,18 @@ _MgtTradeGoodData = [
         name='Petrochemicals',
         basePrice=10000,
         availabilityTradeCodes=[
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.FluidWorld,
-            traveller.TradeCode.IceCappedWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.FluidWorld,
+            astronomer.TradeCode.IceCappedWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.DesertWorld: 2
+            astronomer.TradeCode.DesertWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.AgriculturalWorld: 1,
-            traveller.TradeCode.LowTechWorld: 2
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.AgriculturalWorld: 1,
+            astronomer.TradeCode.LowTechWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -1994,18 +1994,18 @@ _MgtTradeGoodData = [
         name='Pharmaceuticals',
         basePrice=100000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AsteroidBelt,
-                traveller.TradeCode.DesertWorld,
-                traveller.TradeCode.HighPopulationWorld,
-                traveller.TradeCode.WaterWorld
+                astronomer.TradeCode.AsteroidBelt,
+                astronomer.TradeCode.DesertWorld,
+                astronomer.TradeCode.HighPopulationWorld,
+                astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.LowTechWorld: 1
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.LowTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -2015,11 +2015,11 @@ _MgtTradeGoodData = [
         name='Polymers',
         basePrice=7000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld
+            astronomer.TradeCode.IndustrialWorld
         ],
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -2029,20 +2029,20 @@ _MgtTradeGoodData = [
         name='Precious Metals',
         basePrice=50000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AsteroidBelt,
-                traveller.TradeCode.DesertWorld,
-                traveller.TradeCode.IceCappedWorld,
-                traveller.TradeCode.FluidWorld
+                astronomer.TradeCode.AsteroidBelt,
+                astronomer.TradeCode.DesertWorld,
+                astronomer.TradeCode.IceCappedWorld,
+                astronomer.TradeCode.FluidWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 3,
-            traveller.TradeCode.DesertWorld: 1,
-            traveller.TradeCode.IceCappedWorld: 2,
+            astronomer.TradeCode.AsteroidBelt: 3,
+            astronomer.TradeCode.DesertWorld: 1,
+            astronomer.TradeCode.IceCappedWorld: 2,
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 3,
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.RichWorld: 3,
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -2052,19 +2052,19 @@ _MgtTradeGoodData = [
         name='Radioactives',
         basePrice=1000000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.LowPopulationWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.LowPopulationWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 2,
-            traveller.TradeCode.LowPopulationWorld: -4
+            astronomer.TradeCode.AsteroidBelt: 2,
+            astronomer.TradeCode.LowPopulationWorld: -4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.HighTechWorld: 1,
-            traveller.TradeCode.NonIndustrialWorld: -2,
-            traveller.TradeCode.AgriculturalWorld: -3
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.HighTechWorld: 1,
+            astronomer.TradeCode.NonIndustrialWorld: -2,
+            astronomer.TradeCode.AgriculturalWorld: -3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=1), # 1D x 1
@@ -2074,12 +2074,12 @@ _MgtTradeGoodData = [
         name='Robots',
         basePrice=400000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         sellTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=5), # 1D x 5
@@ -2089,17 +2089,17 @@ _MgtTradeGoodData = [
         name='Spices',
         basePrice=6000,
         availabilityTradeCodes=[
-            traveller.TradeCode.GardenWorld,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.GardenWorld,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.DesertWorld: 2
+            astronomer.TradeCode.DesertWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 2,
-            traveller.TradeCode.RichWorld: 3,
-            traveller.TradeCode.PoorWorld: 3
+            astronomer.TradeCode.HighPopulationWorld: 2,
+            astronomer.TradeCode.RichWorld: 3,
+            astronomer.TradeCode.PoorWorld: 3
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -2109,15 +2109,15 @@ _MgtTradeGoodData = [
         name='Textiles',
         basePrice=3000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.NonIndustrialWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.NonIndustrialWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 7
+            astronomer.TradeCode.AgriculturalWorld: 7
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.HighPopulationWorld: 3,
-            traveller.TradeCode.NonAgriculturalWorld: 2
+            astronomer.TradeCode.HighPopulationWorld: 3,
+            astronomer.TradeCode.NonAgriculturalWorld: 2
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -2127,15 +2127,15 @@ _MgtTradeGoodData = [
         name='Uncommon Ore',
         basePrice=5000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AsteroidBelt,
-                traveller.TradeCode.IceCappedWorld
+                astronomer.TradeCode.AsteroidBelt,
+                astronomer.TradeCode.IceCappedWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 4
+            astronomer.TradeCode.AsteroidBelt: 4
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 3,
-            traveller.TradeCode.NonIndustrialWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 3,
+            astronomer.TradeCode.NonIndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=20), # 1D x 20
@@ -2145,17 +2145,17 @@ _MgtTradeGoodData = [
         name='Uncommon Raw Materials',
         basePrice=20000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.DesertWorld,
-                traveller.TradeCode.WaterWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.DesertWorld,
+                astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.WaterWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.WaterWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -2165,15 +2165,15 @@ _MgtTradeGoodData = [
         name='Wood',
         basePrice=1000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.GardenWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.GardenWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 6
+            astronomer.TradeCode.AgriculturalWorld: 6
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 2,
-            traveller.TradeCode.IndustrialWorld: 1
+            astronomer.TradeCode.RichWorld: 2,
+            astronomer.TradeCode.IndustrialWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -2183,16 +2183,16 @@ _MgtTradeGoodData = [
         name='Vehicles',
         basePrice=15000,
         availabilityTradeCodes=[
-                traveller.TradeCode.IndustrialWorld,
-                traveller.TradeCode.HighTechWorld
+                astronomer.TradeCode.IndustrialWorld,
+                astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 2,
-            traveller.TradeCode.HighTechWorld: 1
+            astronomer.TradeCode.IndustrialWorld: 2,
+            astronomer.TradeCode.HighTechWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.NonIndustrialWorld: 2,
-            traveller.TradeCode.HighPopulationWorld: 1
+            astronomer.TradeCode.NonIndustrialWorld: 2,
+            astronomer.TradeCode.HighPopulationWorld: 1
         },
         availableTonsD6Count=1,
         availableTonsMultiplier=10), # 1D x 10
@@ -2202,14 +2202,14 @@ _MgtTradeGoodData = [
         name='Illegal Biochemicals',
         basePrice=50000,
         availabilityTradeCodes=[
-                traveller.TradeCode.AgriculturalWorld,
-                traveller.TradeCode.WaterWorld
+                astronomer.TradeCode.AgriculturalWorld,
+                astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.WaterWorld: 2
+            astronomer.TradeCode.WaterWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.IndustrialWorld: 6
+            astronomer.TradeCode.IndustrialWorld: 6
         },
         illegalLawLevel=0, # Illegal at all law levels
         availableTonsD6Count=1,
@@ -2220,12 +2220,12 @@ _MgtTradeGoodData = [
         name='Illegal Cybernetics',
         basePrice=250000,
         availabilityTradeCodes=[
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.HighTechWorld
         ],
         sellTradeCodeDmMap={
-            traveller.TradeCode.AsteroidBelt: 4,
-            traveller.TradeCode.IceCappedWorld: 4,
-            traveller.TradeCode.RichWorld: 8
+            astronomer.TradeCode.AsteroidBelt: 4,
+            astronomer.TradeCode.IceCappedWorld: 4,
+            astronomer.TradeCode.RichWorld: 8
         },
         sellAmberZoneDm=6,
         sellRedZoneDm=6,
@@ -2238,14 +2238,14 @@ _MgtTradeGoodData = [
         name='Illegal Drugs',
         basePrice=100000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AsteroidBelt,
-            traveller.TradeCode.DesertWorld,
-            traveller.TradeCode.HighPopulationWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AsteroidBelt,
+            astronomer.TradeCode.DesertWorld,
+            astronomer.TradeCode.HighPopulationWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 6,
-            traveller.TradeCode.HighPopulationWorld: 6
+            astronomer.TradeCode.RichWorld: 6,
+            astronomer.TradeCode.HighPopulationWorld: 6
         },
         illegalLawLevel=0, # Illegal at all law levels
         availableTonsD6Count=1,
@@ -2256,17 +2256,17 @@ _MgtTradeGoodData = [
         name='Illegal Luxuries',
         basePrice=50000,
         availabilityTradeCodes=[
-            traveller.TradeCode.AgriculturalWorld,
-            traveller.TradeCode.GardenWorld,
-            traveller.TradeCode.WaterWorld
+            astronomer.TradeCode.AgriculturalWorld,
+            astronomer.TradeCode.GardenWorld,
+            astronomer.TradeCode.WaterWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.AgriculturalWorld: 2,
-            traveller.TradeCode.WaterWorld: 1
+            astronomer.TradeCode.AgriculturalWorld: 2,
+            astronomer.TradeCode.WaterWorld: 1
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.RichWorld: 6,
-            traveller.TradeCode.HighPopulationWorld: 4
+            astronomer.TradeCode.RichWorld: 6,
+            astronomer.TradeCode.HighPopulationWorld: 4
         },
         illegalLawLevel=0, # Illegal at all law levels
         availableTonsD6Count=1,
@@ -2277,14 +2277,14 @@ _MgtTradeGoodData = [
         name='Illegal Weapons',
         basePrice=150000,
         availabilityTradeCodes=[
-            traveller.TradeCode.IndustrialWorld,
-            traveller.TradeCode.HighTechWorld
+            astronomer.TradeCode.IndustrialWorld,
+            astronomer.TradeCode.HighTechWorld
         ],
         buyTradeCodeDmMap={
-            traveller.TradeCode.HighTechWorld: 2
+            astronomer.TradeCode.HighTechWorld: 2
         },
         sellTradeCodeDmMap={
-            traveller.TradeCode.PoorWorld: 6
+            astronomer.TradeCode.PoorWorld: 6
         },
         sellAmberZoneDm=8,
         sellRedZoneDm=10,

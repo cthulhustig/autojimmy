@@ -152,7 +152,7 @@ class WorldInfo(object):
                 allegiance=self.legacyAllegiance,
                 code=astronomer.Bases.code(bases[2]))
 
-        if world.hasTradeCode(traveller.TradeCode.ResearchStation):
+        if world.hasTradeCode(astronomer.TradeCode.ResearchStation):
             foundStation = False
             for stationCode in 'ABGDEZHTO':
                 if world.hasResearchStation(code=stationCode):
@@ -164,11 +164,11 @@ class WorldInfo(object):
                 # used when the world just has the trade code 'Rs' rather than the
                 # 'RsX' format
                 self.specialFeatureGlyph = cartographer.GlyphDefs.fromResearchStation('G')
-        elif world.hasTradeCode(traveller.TradeCode.Reserve):
+        elif world.hasTradeCode(astronomer.TradeCode.Reserve):
             self.specialFeatureGlyph = cartographer.GlyphDefs.Reserve
-        elif world.hasTradeCode(traveller.TradeCode.PenalColony):
+        elif world.hasTradeCode(astronomer.TradeCode.PenalColony):
             self.specialFeatureGlyph = cartographer.GlyphDefs.Prison
-        elif world.hasTradeCode(traveller.TradeCode.PrisonCamp):
+        elif world.hasTradeCode(astronomer.TradeCode.PrisonCamp):
             self.specialFeatureGlyph = cartographer.GlyphDefs.ExileCamp
 
         self.worldSize = uwp.numeric(astronomer.UWP.Element.WorldSize)
@@ -267,13 +267,13 @@ class WorldInfo(object):
 
     @staticmethod
     def _calcIsCapital(world: astronomer.World) -> bool:
-        return world.hasTradeCode(traveller.TradeCode.SectorCapital) or \
-            world.hasTradeCode(traveller.TradeCode.SubsectorCapital) or \
-            world.hasTradeCode(traveller.TradeCode.ImperialCapital)
+        return world.hasTradeCode(astronomer.TradeCode.SectorCapital) or \
+            world.hasTradeCode(astronomer.TradeCode.SubsectorCapital) or \
+            world.hasTradeCode(astronomer.TradeCode.ImperialCapital)
 
     @staticmethod
     def _calcIsAncientSite(world: astronomer.World) -> bool:
-        return world.hasTradeCode(traveller.TradeCode.AncientsSiteWorld)
+        return world.hasTradeCode(astronomer.TradeCode.AncientsSiteWorld)
 
     @staticmethod
     def _calcIsDroyneWorld(world: astronomer.World) -> bool:

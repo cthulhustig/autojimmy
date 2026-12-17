@@ -662,8 +662,8 @@ class ConfigDialog(gui.DialogEx):
         self._setupTaggingTab(
             taggingProperty=logic.TaggingProperty.TradeCode,
             displayName='Trade Code',
-            keyDescriptions={code: f'{traveller.tradeCodeName(code)} - {traveller.tradeCodeDescription(code)}' for code in  traveller.TradeCode},
-            keyAliases={code: traveller.tradeCodeToString(code) for code in  traveller.TradeCode})
+            keyDescriptions={code: f'{astronomer.tradeCodeName(code)} - {astronomer.tradeCodeDescription(code)}' for code in  astronomer.TradeCode},
+            keyAliases={code: astronomer.tradeCodeToString(code) for code in  astronomer.TradeCode})
 
         self._setupTaggingTab(
             taggingProperty=logic.TaggingProperty.Resources,

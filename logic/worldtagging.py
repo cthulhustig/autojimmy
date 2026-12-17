@@ -297,7 +297,7 @@ class WorldTagging(object):
 
     def calculateTradeCodeTagLevel(
             self,
-            tradeCode: traveller.TradeCode
+            tradeCode: astronomer.TradeCode
             ) -> typing.Optional[logic.TagLevel]:
         return self._propertyTagLevel(
             property=TaggingProperty.TradeCode,

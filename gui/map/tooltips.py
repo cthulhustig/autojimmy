@@ -294,11 +294,11 @@ def createHexToolTip(
             toolTip += '<li>Trade Codes:</li>'
             toolTip += f'<ul style="{gui.TooltipIndentListStyle}">'
 
-            tradeCodeStrings = [traveller.tradeCodeToString(tc) for tc in tradeCodes]
+            tradeCodeStrings = [astronomer.tradeCodeToString(tc) for tc in tradeCodes]
             tradeCodeStrings.sort()
 
             for tradeCodeString in tradeCodeStrings:
-                tradeCode = traveller.tradeCode(tradeCodeString=tradeCodeString)
+                tradeCode = astronomer.tradeCode(tradeCodeString=tradeCodeString)
                 if not tradeCode:
                     continue
                 tagLevel = worldTagging.calculateTradeCodeTagLevel(tradeCode) if worldTagging else None
@@ -306,8 +306,8 @@ def createHexToolTip(
                 toolTip += '<li><span style="{style}">{code} - {name} - {description}</span></li>'.format(
                     style=style,
                     code=html.escape(tradeCodeString),
-                    name=html.escape(traveller.tradeCodeName(tradeCode)),
-                    description=html.escape(traveller.tradeCodeDescription(tradeCode)))
+                    name=html.escape(astronomer.tradeCodeName(tradeCode)),
+                    description=html.escape(astronomer.tradeCodeDescription(tradeCode)))
             toolTip += '</ul>'
 
         sophonts = world.sophontPopulations()

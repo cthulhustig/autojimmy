@@ -571,8 +571,8 @@ class WorldModeWidget(gui.ModeWidget):
 
     def _createTradeCodeControls(self, layout: gui.FormLayoutEx) -> None:
         self._tradeCodesChipList = gui.EnumChipList(
-            enumType=traveller.TradeCode,
-            textMapping=traveller.tradeCodeNameMap())
+            enumType=astronomer.TradeCode,
+            textMapping=astronomer.tradeCodeNameMap())
         self._tradeCodesChipList.chipsEdited.connect(self._handleModifyWorld)
 
         layout.addRow('Trade Codes:', self._tradeCodesChipList)

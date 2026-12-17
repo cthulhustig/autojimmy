@@ -22,7 +22,7 @@ import uuid
 # This will replace the ability to switch between modes dynamically which
 # I removed as it complicated the code for generating remarks.
 # Part of this work will probably need to be converting calculateMongooseTradeCodes
-# to use string trade codes rather than traveller.TradeCode as the converter
+# to use string trade codes rather than astronomer.TradeCode as the converter
 # code doesn't have access to that logic.
 # Alternatively it might be the time to convert DbObjects to use enums for things.
 # It would make sense if it was the same ones as the traveller/astronomer code, so

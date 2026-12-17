@@ -861,7 +861,7 @@ class TradeCodeFilter(WorldFilter):
     def __init__(
             self,
             operation: ListFilterOperation,
-            value: typing.Iterable[traveller.TradeCode]
+            value: typing.Iterable[astronomer.TradeCode]
             ) -> None:
         super().__init__()
         self._operation = operation
@@ -870,7 +870,7 @@ class TradeCodeFilter(WorldFilter):
     def operation(self) -> ListFilterOperation:
         return self._operation
 
-    def value(self) -> typing.Iterable[traveller.TradeCode]:
+    def value(self) -> typing.Iterable[astronomer.TradeCode]:
         return self._value
 
     def description(self) -> str:
@@ -883,7 +883,7 @@ class TradeCodeFilter(WorldFilter):
 
         listString = ''
         for index, tradeCode in enumerate(self._value):
-            typeString = traveller.tradeCodeName(tradeCode=tradeCode)
+            typeString = astronomer.tradeCodeName(tradeCode=tradeCode)
 
             if index == 0:
                 listString = typeString
@@ -903,7 +903,7 @@ class TradeCodeFilter(WorldFilter):
             rules: traveller.Rules,
             tagging: logic.WorldTagging
             ) -> bool:
-        checkList = traveller.TradeCode if self._operation == ListFilterOperation.ContainsOnly else self._value
+        checkList = astronomer.TradeCode if self._operation == ListFilterOperation.ContainsOnly else self._value
         for tradeCode in checkList:
             match = world.hasTradeCode(tradeCode=tradeCode)
             if self._operation == ListFilterOperation.ContainsAny:

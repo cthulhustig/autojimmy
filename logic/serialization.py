@@ -310,7 +310,7 @@ def deserialiseWorldFilter(
 
         return logic.TradeCodeFilter(
             operation=deserialiseEnum(type=logic.ListFilterOperation, data=operation),
-            value=deserialiseEnumList(type=traveller.TradeCode, data=value))
+            value=deserialiseEnumList(type=astronomer.TradeCode, data=value))
     elif filterType == 'pbg':
         element = data.get('element')
         if not element:

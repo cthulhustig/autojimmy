@@ -21,7 +21,7 @@ class World(astronomer.Entity):
             systemWorlds: typing.Optional[int] = None,
             pbg: typing.Optional[astronomer.PBG] = None,
             stellar: typing.Optional[astronomer.Stellar] = None,
-            tradeCodes: typing.Optional[typing.Collection[traveller.TradeCode]] = None,
+            tradeCodes: typing.Optional[typing.Collection[astronomer.TradeCode]] = None,
             sophontPopulations: typing.Optional[typing.Collection[astronomer.SophontPopulation]] = None,
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
             owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
@@ -45,7 +45,7 @@ class World(astronomer.Entity):
         common.validateInt(name='systemWorlds', value=systemWorlds, allowNone=True, min=0)
         common.validateObject(name='pbg', value=pbg, objectType=astronomer.PBG, allowNone=True)
         common.validateObject(name='stellar', value=stellar, objectType=astronomer.Stellar, allowNone=True)
-        common.validateCollection(name='tradeCodes', value=tradeCodes, elementType=traveller.TradeCode, allowNone=True)
+        common.validateCollection(name='tradeCodes', value=tradeCodes, elementType=astronomer.TradeCode, allowNone=True)
         common.validateCollection(name='sophontPopulations', value=sophontPopulations, elementType=astronomer.SophontPopulation, allowNone=True)
         common.validateCollection(name='rulingAllegiances', value=rulingAllegiances, elementType=astronomer.Allegiance, allowNone=True)
         common.validateCollection(name='owningWorldRefs', value=owningWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
@@ -232,12 +232,12 @@ class World(astronomer.Entity):
             self.hasStarPortRefuelling(rules=rules) or \
             self.isFuelCache()
 
-    def tradeCodes(self) -> typing.Sequence[traveller.TradeCode]:
+    def tradeCodes(self) -> typing.Sequence[astronomer.TradeCode]:
         return common.ConstSequenceRef(self._tradeCodes)
 
     def hasTradeCode(
             self,
-            tradeCode: traveller.TradeCode
+            tradeCode: astronomer.TradeCode
             ) -> bool:
         return tradeCode in self._tradeCodes
 
@@ -298,7 +298,7 @@ class World(astronomer.Entity):
         rulingAllegiances = []
 
         for tradeCode in self._tradeCodes:
-            tradeCodes.append(traveller.tradeCodeToString(tradeCode))
+            tradeCodes.append(astronomer.tradeCodeToString(tradeCode))
         tradeCodes.sort()
 
         for population in self._sophontPopulations:

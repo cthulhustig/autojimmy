@@ -76,7 +76,7 @@ def convertAstronomerWorldToDbSystem(
         for astroTradeCode in astroTradeCodes:
             try:
                 dbTradeCode = multiverse.DbTradeCode(
-                    code=traveller.tradeCodeToString(astroTradeCode))
+                    code=astronomer.tradeCodeToString(astroTradeCode))
                 if dbTradeCodes is None:
                     dbTradeCodes: typing.List[multiverse.DbTradeCode] = []
                 dbTradeCodes.append(dbTradeCode)
