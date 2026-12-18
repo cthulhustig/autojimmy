@@ -406,16 +406,55 @@ class RenderBoundsCalculator(object):
         if self._renderer is None:
             self._createRenderer()
 
+        hasSectors = False
+        hasWorlds = False
+        hasBorders = False
+        hasRoutes = False
+        hasLabels = False
+        hasVectors = False
+        for obj in objects:
+            if isinstance(obj, astronomer.Allegiance):
+                pass # TODO: Not sure what to do for allegiances
+            elif isinstance(obj, astronomer.Sophont):
+                pass # TODO: Not sure what to do for sophonts
+            elif isinstance(obj, astronomer.Sector):
+                hasSectors = True
+            elif isinstance(obj, astronomer.World):
+                hasWorlds = True
+            elif isinstance(obj, (astronomer.Border, astronomer.Region)):
+                hasBorders = True
+            elif isinstance(obj, astronomer.Route):
+                hasRoutes = True
+            elif isinstance(obj, astronomer.MapLabel):
+                hasLabels = True
+            elif isinstance(obj, astronomer.MapVector):
+                hasVectors = True
+
         self._renderer.disableAllLayers()
-        self._renderer.enableLayer(cartographer.LayerId.Micro_Routes)
-        self._renderer.enableLayer(cartographer.LayerId.Micro_BordersBackground)
-        self._renderer.enableLayer(cartographer.LayerId.Micro_BordersForeground)
-        self._renderer.enableLayer(cartographer.LayerId.Micro_Labels)
-        self._renderer.enableLayer(cartographer.LayerId.Names_Sector)
-        self._renderer.enableLayer(cartographer.LayerId.Names_Subsector)
-        self._renderer.enableLayer(cartographer.LayerId.Worlds_Background)
-        self._renderer.enableLayer(cartographer.LayerId.Worlds_Foreground)
-        self._renderer.enableLayer(cartographer.LayerId.Worlds_Overlays)
+        if hasSectors:
+            self._renderer.enableLayer(cartographer.LayerId.Micro_Labels)
+            self._renderer.enableLayer(cartographer.LayerId.Names_Sector)
+            self._renderer.enableLayer(cartographer.LayerId.Names_Subsector)
+            self._renderer.enableLayer(cartographer.LayerId.Overlay_ReviewStatus) # TODO: Not sure if this is need as it just shades the sector area
+        if hasWorlds:
+            self._renderer.enableLayer(cartographer.LayerId.Worlds_Background)
+            self._renderer.enableLayer(cartographer.LayerId.Worlds_Foreground)
+            self._renderer.enableLayer(cartographer.LayerId.Worlds_Overlays)
+            self._renderer.enableLayer(cartographer.LayerId.Overlay_DroyneChirperWorlds)
+            self._renderer.enableLayer(cartographer.LayerId.Overlay_MinorHomeworlds)
+            self._renderer.enableLayer(cartographer.LayerId.Overlay_AncientsWorlds)
+        if hasBorders:
+            self._renderer.enableLayer(cartographer.LayerId.Micro_BordersBackground)
+            self._renderer.enableLayer(cartographer.LayerId.Micro_BordersForeground)
+        if hasRoutes:
+            self._renderer.enableLayer(cartographer.LayerId.Micro_Routes)
+        if hasLabels:
+            self._renderer.enableLayer(cartographer.LayerId.Mega_Labels)
+            self._renderer.enableLayer(cartographer.LayerId.Macro_GovernmentRiftRouteNames)
+            self._renderer.enableLayer(cartographer.LayerId.Macro_CapitalsAndHomeWorlds)
+        if hasVectors:
+            self._renderer.enableLayer(cartographer.LayerId.Macro_Borders)
+            self._renderer.enableLayer(cartographer.LayerId.Macro_Routes)
 
         self._graphics.reset()
 
