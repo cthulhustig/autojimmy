@@ -13,6 +13,18 @@ class WorldReference(object):
         self._hexY = hexY
         self._sectorAbbreviation = sectorAbbreviation
         self._string = None
+        self._hash = None
+
+    def __eq__(self, other: typing.Any):
+        if isinstance(other, WorldReference):
+            # Only need to compare absolute position
+            return self._hexX == other._hexX and self._hexY == other._hexY and self._sectorAbbreviation == other._sectorAbbreviation
+        return super().__eq__(other)
+
+    def __hash__(self) -> int:
+        if self._hash is None:
+            self._hash = hash((self._hexX, self._hexY, self._sectorAbbreviation))
+        return self._hash
 
     def hexX(self) -> int:
         return self._hexX

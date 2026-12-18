@@ -414,6 +414,7 @@ class WorldModeWidget(gui.ModeWidget):
         self._createRulingAllegianceControls(layout)
         self._createOwningWorldControls(layout)
         self._createColonyWorldControls(layout)
+        self._createResearchStationsControls(layout)
 
         self._createActions()
 
@@ -579,6 +580,7 @@ class WorldModeWidget(gui.ModeWidget):
 
     def _createStellarControls(self, layout: gui.FormLayoutEx) -> None:
         self._stellarTable = gui.StellarTable()
+        self._stellarTable.itemsEdited.connect(self._handleModifyWorld)
         self._stellarExpander = self._createParameterExpander(
             layout=layout,
             label='Stellar',
@@ -587,6 +589,7 @@ class WorldModeWidget(gui.ModeWidget):
     def _createSophontPopulationControls(self, layout: gui.FormLayoutEx) -> None:
         self._sophontPopulationTable = gui.SophontPopulationTable()
         self._sophontPopulationTable.setSophonts(self._universe.sophonts())
+        self._sophontPopulationTable.itemsEdited.connect(self._handleModifyWorld)
         self._sophontPopulationExpander = self._createParameterExpander(
             layout=layout,
             label='Sophont Populations',
@@ -595,6 +598,7 @@ class WorldModeWidget(gui.ModeWidget):
     def _createRulingAllegianceControls(self, layout: gui.FormLayoutEx) -> None:
         self._rulingAllegianceTable = gui.RulingAllegianceTable()
         self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
+        self._rulingAllegianceTable.itemsEdited.connect(self._handleModifyWorld)
         self._rulingAllegianceExpander = self._createParameterExpander(
             layout=layout,
             label='Ruling Allegiances',
@@ -602,6 +606,7 @@ class WorldModeWidget(gui.ModeWidget):
 
     def _createOwningWorldControls(self, layout: gui.FormLayoutEx) -> None:
         self._owningWorldTable = gui.WorldReferenceTable(universe=self._universe)
+        self._owningWorldTable.itemsEdited.connect(self._handleModifyWorld)
         self._owningWorldExpander = self._createParameterExpander(
             layout=layout,
             label='Owned By',
@@ -609,10 +614,21 @@ class WorldModeWidget(gui.ModeWidget):
 
     def _createColonyWorldControls(self, layout: gui.FormLayoutEx) -> None:
         self._colonyWorldTable = gui.WorldReferenceTable(universe=self._universe)
+        self._colonyWorldTable.itemsEdited.connect(self._handleModifyWorld)
         self._colonyWorldExpander = self._createParameterExpander(
             layout=layout,
             label='Colonies',
             table=self._colonyWorldTable)
+
+    def _createResearchStationsControls(self, layout: gui.FormLayoutEx) -> None:
+        self._researchStationChipList = gui.EnumChipList(
+            enumType=astronomer.ResearchStation,
+            textMapping=astronomer.researchStationNameMap())
+        self._researchStationChipList.chipsEdited.connect(self._handleModifyWorld)
+        self._researchStationsExpander = self._createParameterExpander(
+            layout=layout,
+            label='Research Stations',
+            table=self._researchStationChipList)
 
     def _createParameterExpander(
             self,
@@ -622,7 +638,6 @@ class WorldModeWidget(gui.ModeWidget):
             ) -> gui.ExpanderWidget:
         expander = gui.ExpanderWidget(label)
         expander.setContent(table)
-        table.itemsEdited.connect(self._handleModifyWorld)
         layout.addRow(expander)
         return expander
 
@@ -666,6 +681,9 @@ class WorldModeWidget(gui.ModeWidget):
                 self._nobilitiesChipList.setCurrentEnums(self._world.nobilities().elements())
                 self._basesChipList.setCurrentEnums(self._world.bases().elements())
                 self._tradeCodesChipList.setCurrentEnums(self._world.tradeCodes())
+                self._stellarTable.setStellar(
+                    self._world.stellar(),
+                    force=worldChanged)
                 self._sophontPopulationTable.setSophonts(self._universe.sophonts())
                 self._sophontPopulationTable.setSophontPopulations(
                     self._world.sophontPopulations(),
@@ -686,9 +704,7 @@ class WorldModeWidget(gui.ModeWidget):
                 self._colonyWorldTable.setWorldReferences(
                     self._world.colonyWorldReferences(),
                     force=worldChanged)
-                self._stellarTable.setStellar(
-                    self._world.stellar(),
-                    force=worldChanged)
+                self._researchStationChipList.setCurrentEnums(self._world.researchStations())
             else:
                 self._nameEdit.clear()
                 self._allegianceComboBox.setCurrentAllegiance(None)
@@ -711,9 +727,11 @@ class WorldModeWidget(gui.ModeWidget):
                 self._sophontPopulationTable.setSophontPopulations(
                     [],
                     force=worldChanged)
+                self._sophontPopulationTable.setSophonts(self._universe.sophonts())
                 self._rulingAllegianceTable.setRulingAllegiances(
                     [],
                     force=worldChanged)
+                self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
                 self._owningWorldTable.setContext(
                     universe=self._universe,
                     sourceWorld=None)
@@ -726,8 +744,7 @@ class WorldModeWidget(gui.ModeWidget):
                 self._colonyWorldTable.setWorldReferences(
                     [],
                     force=worldChanged)
-                self._sophontPopulationTable.setSophonts(self._universe.sophonts())
-                self._rulingAllegianceTable.setAllegiances(self._universe.allegiances())
+                self._researchStationChipList.clear()
 
             self._syncedWorldId = worldId
             self._nameEdit.setEnabled(hasWorld)
@@ -750,6 +767,7 @@ class WorldModeWidget(gui.ModeWidget):
             self._rulingAllegianceTable.setEnabled(hasWorld)
             self._owningWorldTable.setEnabled(hasWorld)
             self._colonyWorldTable.setEnabled(hasWorld)
+            self._researchStationChipList.setEnabled(hasWorld)
         finally:
             self._isUpdatingWorld = False
 
@@ -788,7 +806,7 @@ class WorldModeWidget(gui.ModeWidget):
 
     def _handleUWPStringChanged(self, string: str) -> None:
         self._uwpEditWidget.setText(string)
-        self._uwpElementsWidget.setString(string)
+        self._uwpElementsWidget.setText(string)
         self._handleModifyWorld()
 
     def _handleUWPExpandToggled(self, expand: bool) -> None:
@@ -924,7 +942,7 @@ class WorldModeWidget(gui.ModeWidget):
                 owningWorldRefs=self._owningWorldTable.worldReferences(),
                 colonyWorldRefs=self._colonyWorldTable.worldReferences(),
                 # TODO: allow modifying research stations and remarks
-                researchStations=self._world.researchStations(),
+                researchStations=self._researchStationChipList.currentEnums(),
                 customRemarks=self._world.customRemarks())
 
             if self._world.isEquivalentTo(modifiedWorld):

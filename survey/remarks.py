@@ -44,7 +44,7 @@ _MilitaryRulePattern = re.compile(r'^Mr\(\s*([0-9A-Za-z\-\']{1,4})\s*\)$')
 # 'H' == Eta
 # 'T' == Theta
 # 'O' == Omicron
-_ResearchStationPattern = re.compile(r'^Rs([ABGDEZHTO]?)$')
+_ResearchStationPattern = re.compile(r'^Rs([ABGDEZHTO])$')
 _ValidResearchStations = common.OrderedSet(['A', 'B', 'G', 'D', 'E', 'Z', 'H', 'T', 'O'])
 
 # Owning System: "O:####" or "O:XXXX-####" where XXXX is the system abbreviation
@@ -64,6 +64,12 @@ _OwnershipPattern = re.compile(r'^O:(?:(\S{4})-?)?(0[1-9]|[12][0-9]|3[0-2])(0[1-
 # or current system if not specified and #### is the hex in sector coordinates.
 # The range of hex values is restricted to 1-32 on the X axis and 1-40 on they Y
 # axis.
+# This format isn't a actually documented in the traveller map second survey
+# documentation, but from looking at how it's used (e.g. M1105 Dhourraz) I worked
+# out it's the reverse of the O: owner notation. When a world has an O: remark it
+# means that another world "owns" it as a colony and when a world has a C: remark
+# it means it has a colony on another world. In theory for every O: there should
+# be a C: on another world, but I'm not sure that's the case in the actual data.
 # NOTE: As with the ownership pattern, I've made the '-' separator optional
 # NOTE: I've used \S (any non space) for the abbreviation rather than \w
 # (alphanumeric or underscore) as there are uses of non-alphanumeric characters
@@ -359,6 +365,9 @@ def parseRemarksString(
             hexX = int(result.group(2)) # Hex X in sector coordinates
             hexY = int(result.group(3)) # Hex Y in sector coordinates
             colonySystems.append((hexX, hexY, sector))
+
+            if 'Cy' not in tradeCodes:
+                tradeCodes.append('Cy')
             continue
 
         result = _MilitaryRulePattern.match(remark)
@@ -379,9 +388,7 @@ def parseRemarksString(
 
         result = _ResearchStationPattern.match(remark)
         if result:
-            researchStation = result.group(1)
-            if researchStation:
-                researchStations.append(researchStation)
+            researchStations.append(result.group(1))
 
             if 'Rs' not in tradeCodes:
                 tradeCodes.append('Rs')
@@ -439,6 +446,12 @@ def formatRemarksString(
             # trade codes if there are ruling allegiance codes, research
             # station codes or die back sophonts supplied as they imply the
             # trade code
+            # Note that Cy for colony world is intentionally not included in
+            # this list as the O: colony notation doesn't include the Cy code.
+            # This is consistent with traveller map data where worlds with O:
+            # owner remarks also have the Cy trade code. The Cy trade code has
+            # separate handling later to make sure it is set if there are any
+            # owner worlds
             if tradeCode == 'Mr' and rulingAllegiances:
                 continue
             if tradeCode == 'Rs' and researchStations:
@@ -446,6 +459,11 @@ def formatRemarksString(
             if tradeCode == 'Di' and dieBackSophonts:
                 continue
             remarks.append(tradeCode)
+
+    # Owning systems being specified implies the Cy owner world trade
+    # code so add it if it's not explicitly specified
+    if owningSystems and (tradeCodes is None or 'Cy' not in tradeCodes):
+        remarks.append('Cy')
 
     if majorRaceHomeWorlds:
         for sophont, percentage in majorRaceHomeWorlds:
@@ -507,13 +525,11 @@ def formatRemarksString(
 
     if rulingAllegiances:
         for allegiance in rulingAllegiances:
-            remarks.append('Mr({allegiance})'.format(
-                allegiance=allegiance))
+            remarks.append('Mr({allegiance})'.format(allegiance=allegiance))
 
     if researchStations:
         for station in researchStations:
-            remarks.append('Rs{station}'.format(
-                station=station))
+            remarks.append('Rs{station}'.format(station=station))
 
     if customRemarks:
         remarks.extend(customRemarks)

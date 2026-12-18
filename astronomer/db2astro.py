@@ -415,9 +415,18 @@ def convertDbSystemsToAstronomerWorlds(
                                     exc_info=ex)
 
                     dbResearchStations = dbMainWorld.researchStations()
-                    researchStations: typing.Optional[typing.List[str]] = None
+                    researchStations: typing.Optional[typing.List[astronomer.ResearchStation]] = None
                     if dbResearchStations:
-                        researchStations = [s.code() for s in dbResearchStations]
+                        researchStations = []
+                        for dbStation in dbResearchStations:
+                            station = astronomer.codeToResearchStation(dbStation.code())
+                            if not station:
+                                logging.warning('Ignoring research station {objectId!r} with unknown code {code!r} {context}'.format(
+                                    objectId=dbStation.id(),
+                                    code=dbStation.code(),
+                                    context=logMessageContext))
+                                continue
+                            researchStations.append(station)
 
                     dbCustomRemarks = dbMainWorld.customRemarks()
                     customRemarks: typing.Optional[typing.List[str]] = None

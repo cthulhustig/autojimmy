@@ -164,7 +164,7 @@ def convertAstronomerWorldToDbSystem(
         for astroResearchStation in astroResearchStations:
             try:
                 dbResearchStation = multiverse.DbResearchStation(
-                    code=astroResearchStation)
+                    code=astronomer.researchStationToCode(astroResearchStation))
                 if dbResearchStations is None:
                     dbResearchStations: typing.List[multiverse.DbResearchStation] = []
                 dbResearchStations.append(dbResearchStation)

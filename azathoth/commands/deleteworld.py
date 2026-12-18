@@ -3,6 +3,9 @@ import azathoth
 import common
 import typing
 
+# TODO: If the world being deleted has owner/colony entries, this code should
+# remove the opposite entry from the world that it references and include it in
+# the data being updated by this command
 class DeleteWorldCommand(azathoth.EditCommandInterface):
     def __init__(
             self,

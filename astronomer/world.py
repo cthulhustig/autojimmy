@@ -26,7 +26,7 @@ class World(astronomer.Entity):
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
             owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
             colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
-            researchStations: typing.Optional[typing.Collection[str]] = None,
+            researchStations: typing.Optional[typing.Collection[astronomer.ResearchStation]] = None,
             customRemarks: typing.Optional[typing.Collection[str]] = None,
             entityId: typing.Optional[str] = None
             ) -> None:
@@ -50,7 +50,7 @@ class World(astronomer.Entity):
         common.validateCollection(name='rulingAllegiances', value=rulingAllegiances, elementType=astronomer.Allegiance, allowNone=True)
         common.validateCollection(name='owningWorldRefs', value=owningWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
         common.validateCollection(name='colonyWorldRefs', value=colonyWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
-        common.validateCollection(name='researchStations', value=researchStations, elementType=str, allowNone=True, validationFn=lambda n, i, v: survey.validateResearchStation(name=f'{n}[{i}]', value=v))
+        common.validateCollection(name='researchStations', value=researchStations, elementType=astronomer.ResearchStation, allowNone=True)
         common.validateCollection(name='customRemarks', value=customRemarks, elementType=str, allowNone=True)
 
         self._hex = hex
@@ -76,6 +76,14 @@ class World(astronomer.Entity):
 
         self._isAnomaly = '{Anomaly}' in self._customRemarks
         self._isFuelCache = '{Fuel}' in self._customRemarks
+
+        # Add trade codes that are implied by other data
+        if self._rulingAllegiances and astronomer.TradeCode.MilitaryRule not in self._tradeCodes:
+            self._tradeCodes.add(astronomer.TradeCode.MilitaryRule)
+        if self._researchStations and astronomer.TradeCode.ResearchStation not in self._tradeCodes:
+            self._tradeCodes.add(astronomer.TradeCode.ResearchStation)
+        if any(p.isDieBack() for p in self._sophontPopulations) and astronomer.TradeCode.DieBackWorld not in self._tradeCodes:
+            self._tradeCodes.add(astronomer.TradeCode.DieBackWorld)
 
         self._remarksString = None # Calculated on demand
 
@@ -263,20 +271,26 @@ class World(astronomer.Entity):
     def ownerWorldReferences(self) -> typing.Sequence[astronomer.WorldReference]:
         return common.ConstSequenceRef(self._owningWorldRefs)
 
+    def hasOwnerWorldReference(self, ref: astronomer.WorldReference) -> bool:
+        return ref in self._owningWorldRefs
+
     def colonyCount(self) -> int:
         return len(self._colonyWorldRefs)
 
     def colonyWorldReferences(self) -> typing.Sequence[astronomer.WorldReference]:
         return common.ConstSequenceRef(self._colonyWorldRefs)
 
-    def researchStations(self) -> typing.Sequence[str]:
+    def hasColonyWorldReference(self, ref: astronomer.WorldReference) -> bool:
+        return ref in self._colonyWorldRefs
+
+    def researchStations(self) -> typing.Sequence[astronomer.ResearchStation]:
         return common.ConstSequenceRef(self._researchStations)
 
     def researchStationCount(self) -> int:
         return len(self._researchStations)
 
-    def hasResearchStation(self, code: str) -> bool:
-        return code in self._researchStations
+    def hasResearchStation(self, station: astronomer.ResearchStation) -> bool:
+        return station in self._researchStations
 
     def customRemarks(self) -> typing.Sequence[str]:
         return common.ConstSequenceRef(self._customRemarks)
@@ -296,6 +310,7 @@ class World(astronomer.Entity):
         owningSystems = []
         colonySystems = []
         rulingAllegiances = []
+        researchStations = []
 
         for tradeCode in self._tradeCodes:
             tradeCodes.append(astronomer.tradeCodeToString(tradeCode))
@@ -328,6 +343,9 @@ class World(astronomer.Entity):
         for allegiance in self._rulingAllegiances:
             rulingAllegiances.append(allegiance.code())
 
+        for station in self._researchStations:
+            researchStations.append(astronomer.researchStationToCode(station))
+
         self._remarksString = survey.formatRemarksString(
             tradeCodes=tradeCodes,
             majorRaceHomeWorlds=majorRaceHomeWorlds,
@@ -337,7 +355,7 @@ class World(astronomer.Entity):
             owningSystems=owningSystems,
             colonySystems=colonySystems,
             rulingAllegiances=rulingAllegiances,
-            researchStations=self._researchStations,
+            researchStations=researchStations,
             customRemarks=self._customRemarks)
         return self._remarksString
 

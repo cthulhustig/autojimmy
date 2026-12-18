@@ -31,6 +31,11 @@ import typing
 # TODO: Need to update map snapshot in repo after I've finished getting fixes made
 # to Traveller Map data for borders and regions
 
+# TODO: I should probably add some fix-up logic for colonies and owners.
+# - If a world has a colony entry, make sure the world it references has a corresponding owner entry
+# - If a world has an owner entry, make sure the world it references has a corresponding colony entry
+# - Not sure what to do if the world referenced doesn't exist, probably log and delete the entry
+
 # Useful Test Locations:
 # - Sector: Tsebntsiatldlants
 #   - There is a route that runs the length of it (e.g. through Oiansh) that

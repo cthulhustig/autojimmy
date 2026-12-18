@@ -154,9 +154,10 @@ class WorldInfo(object):
 
         if world.hasTradeCode(astronomer.TradeCode.ResearchStation):
             foundStation = False
-            for stationCode in 'ABGDEZHTO':
-                if world.hasResearchStation(code=stationCode):
-                    self.specialFeatureGlyph = cartographer.GlyphDefs.fromResearchStation(stationCode)
+            for station in astronomer.ResearchStation:
+                if world.hasResearchStation(station=station):
+                    self.specialFeatureGlyph = cartographer.GlyphDefs.fromResearchStation(
+                        astronomer.researchStationToCode(station))
                     foundStation = True
                     break
             if not foundStation:

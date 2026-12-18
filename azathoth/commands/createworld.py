@@ -3,6 +3,11 @@ import azathoth
 import common
 import typing
 
+# TODO: If the world being created has owner/colony entries, this code should
+# check that the world being referenced has the opposite entry and, if it doesn't
+# include modifying that world as part of this command. If the world being referenced
+# doesn't exist then the constructor should throw an error to indicate to the caller
+# the data is invalid.
 class CreateWorldCommand(azathoth.EditCommandInterface):
     def __init__(
             self,

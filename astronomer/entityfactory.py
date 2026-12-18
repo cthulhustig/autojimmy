@@ -263,7 +263,7 @@ class DefaultEntityFactory(EntityFactoryInterface):
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
             owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
             colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
-            researchStations: typing.Optional[typing.Collection[str]] = None,
+            researchStations: typing.Optional[typing.Collection[astronomer.ResearchStation]] = None,
             customRemarks: typing.Optional[typing.Collection[str]] = None
             ) -> astronomer.World:
         return astronomer.World(
