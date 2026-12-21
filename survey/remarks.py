@@ -156,29 +156,84 @@ _SophontDieBackWorldPattern = re.compile(r'^Di\(\s*(?=\S)(.+?)\s*\)$')
 
 # This function returns a list rather than storing tokens in _tokenSet so that
 # the tokens will be processed in the order they're written
+# I've added support for quoted strings that get treated as a literal string
+# of characters rather than getting tokenized, and the escaping required to
+# make it work reliably.
 def _tokeniseRemarks(string: str) -> typing.Generator[str, None, None]:
-    remark = None
+    length = len(string)
+    currentRemark = None
+    isQuoted = False
     bracketNesting = 0
-    for char in string:
+    index = 0
+    while index < length:
+        char = string[index]
+        isEscaped = False
+
+        if char == '\\':
+            if (index + 1) < length:
+                next = string[index + 1]
+                if next == '\\' or next == '"':
+                    # Skip the \ used to escape the character and continue processing
+                    # next character with it marked as escaped
+                    char = next
+                    index += 1
+                    isEscaped = True
+                else:
+                    # This is not a valid escape sequence so just continue processing
+                    # the character as is. The logic here is important as we escaping
+                    # isn't part of the spec for remarks so input data might not
+                    # respect it. For example, the Traveller Map source data is known
+                    # to have instances of a single \ in the remarks for some worlds
+                    pass
+
+        if isQuoted:
+            if char == '"' and not isEscaped:
+                # It's the end of the quoted literal, the quote isn't treated as part
+                # of the remark. Unlike unquoted remarks, an empty remark is treated
+                # as a valid remark. It's not obvious how empty remarks should be
+                # handled but (as it doesn't feel like something you'd sensibly want)
+                # but I work on the assumption that the user put them there for a reason
+                yield currentRemark if currentRemark is not None else ''
+                currentRemark = None
+
+                isQuoted = False
+                index += 1
+                continue
+
+            # We're processing quoted literal so just add it to the current remark as is
+            if currentRemark is None:
+                currentRemark = char
+            else:
+                currentRemark += char
+
+            index += 1
+            continue
+        elif char == '"' and not isEscaped:
+            # We've hit the start of a quoted literal, the quote isn't treated as part of
+            # the remark
+            isQuoted = True
+            index += 1
+            continue
+
         if bracketNesting > 0:
             # We're processing bracketed data so just add the character to the current remark no
             # mater what it is
-            assert(remark != None)
-            remark += char
+            assert(currentRemark != None)
+            currentRemark += char
         elif char.isspace() or char == ',':
             # We've hit the end of the current remark if there is one in progress, most remark data
             # is white space separated but a small number of Traveller Map worlds have comma
             # separated trade codes
-            if remark != None:
-                yield remark
-                remark = None
+            if currentRemark != None:
+                yield currentRemark
+                currentRemark = None
         else:
-            if remark != None:
+            if currentRemark != None:
                 # We're processing a remark so just add the current character to it
-                remark += char
+                currentRemark += char
             else:
                 # We're not processing a remark so start a new one
-                remark = char
+                currentRemark = char
 
         # Check for begin/end of bracketed data. Note this parsing is really noddy, no attempt
         # is made to validate closing bracket types match opening bracket types and there is no
@@ -189,9 +244,11 @@ def _tokeniseRemarks(string: str) -> typing.Generator[str, None, None]:
             assert(bracketNesting)
             bracketNesting -= 1
 
-    if remark != None:
+        index += 1
+
+    if currentRemark != None:
         # Add the in progress remark to the array
-        yield remark
+        yield currentRemark
 
 def parseRemarksString(
         string: str,
@@ -532,7 +589,19 @@ def formatRemarksString(
             remarks.append('Rs{station}'.format(station=station))
 
     if customRemarks:
-        remarks.extend(customRemarks)
+        for remark in customRemarks:
+            if not remark or any(c.isspace() for c in remark):
+                # Empty remarks or remarks containing white space need to be
+                # wrapped in quotes. Empty remarks so future tokenization
+                # doesn't ignore them and remarks containing spaces so future
+                # tokenization doesn't split them. Escaping is only done on
+                # quotes strings so that \ characters in unquoted remarks
+                # appear as-is as the raw Traveller Map data contains a few of
+                # them so we don't want to insert escaping for them
+                remark.replace('\\', '\\\\') # Escape \ characters in the string
+                remark.replace('"', '\\"') # Escape "" characters in the string
+                remark = '"' + remark + '"' # Wrap remark in quotes
+            remarks.append(remark)
 
     return ' '.join(remarks)
 

@@ -415,6 +415,7 @@ class WorldModeWidget(gui.ModeWidget):
         self._createOwningWorldControls(layout)
         self._createColonyWorldControls(layout)
         self._createResearchStationsControls(layout)
+        self._createCustomRemarksControls(layout)
 
         self._createActions()
 
@@ -630,6 +631,15 @@ class WorldModeWidget(gui.ModeWidget):
             label='Research Stations',
             table=self._researchStationChipList)
 
+    def _createCustomRemarksControls(self, layout: gui.FormLayoutEx) -> None:
+        self._customRemarksChipList = gui.ChipList()
+        self._customRemarksChipList.setMaxDisplayLength(40)
+        self._customRemarksChipList.chipsEdited.connect(self._handleModifyWorld)
+        self._customRemarksExpander = self._createParameterExpander(
+            layout=layout,
+            label='Custom Remarks',
+            table=self._customRemarksChipList)
+
     def _createParameterExpander(
             self,
             layout: gui.FormLayoutEx,
@@ -705,6 +715,7 @@ class WorldModeWidget(gui.ModeWidget):
                     self._world.colonyWorldReferences(),
                     force=worldChanged)
                 self._researchStationChipList.setCurrentEnums(self._world.researchStations())
+                self._customRemarksChipList.setCurrentChips(self._world.customRemarks())
             else:
                 self._nameEdit.clear()
                 self._allegianceComboBox.setCurrentAllegiance(None)
@@ -745,6 +756,7 @@ class WorldModeWidget(gui.ModeWidget):
                     [],
                     force=worldChanged)
                 self._researchStationChipList.clear()
+                self._customRemarksChipList.clear()
 
             self._syncedWorldId = worldId
             self._nameEdit.setEnabled(hasWorld)
@@ -768,6 +780,7 @@ class WorldModeWidget(gui.ModeWidget):
             self._owningWorldTable.setEnabled(hasWorld)
             self._colonyWorldTable.setEnabled(hasWorld)
             self._researchStationChipList.setEnabled(hasWorld)
+            self._customRemarksChipList.setEnabled(hasWorld)
         finally:
             self._isUpdatingWorld = False
 
@@ -941,9 +954,8 @@ class WorldModeWidget(gui.ModeWidget):
                 rulingAllegiances=self._rulingAllegianceTable.rulingAllegiances(),
                 owningWorldRefs=self._owningWorldTable.worldReferences(),
                 colonyWorldRefs=self._colonyWorldTable.worldReferences(),
-                # TODO: allow modifying research stations and remarks
                 researchStations=self._researchStationChipList.currentEnums(),
-                customRemarks=self._world.customRemarks())
+                customRemarks=self._customRemarksChipList.currentChips())
 
             if self._world.isEquivalentTo(modifiedWorld):
                 return # The world hasn't changed so nothing to do
