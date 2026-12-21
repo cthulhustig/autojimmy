@@ -174,7 +174,10 @@ class RegionCache(object):
                         continue
 
                     text = label.text()
-                    if text and label.wrap():
+                    if not text:
+                        continue
+
+                    if label.wrap():
                         text = cartographer.wrapLabelText(text)
 
                     if labelInfos is None:

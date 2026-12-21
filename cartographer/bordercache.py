@@ -239,7 +239,11 @@ class BorderCache(object):
 
                         if allegiance:
                             text = allegiance.name()
-                    if text and label.wrap():
+
+                    if not text:
+                        continue
+
+                    if label.wrap():
                         text = cartographer.wrapLabelText(text)
 
                     if labelInfos is None:

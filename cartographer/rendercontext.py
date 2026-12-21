@@ -2045,6 +2045,9 @@ class RenderContext(object):
             brush: cartographer.AbstractBrush,
             labelStyle: cartographer.LabelStyle
             ) -> None:
+        if not text:
+            return
+
         with self._graphics.save():
             if labelStyle.uppercase:
                 text = text.upper()

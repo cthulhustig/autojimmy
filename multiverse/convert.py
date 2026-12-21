@@ -36,6 +36,9 @@ import typing
 # - If a world has an owner entry, make sure the world it references has a corresponding colony entry
 # - Not sure what to do if the world referenced doesn't exist, probably log and delete the entry
 
+# TODO: Most of the functions in here should take a reporter for generating
+# warnings while importing
+
 # Useful Test Locations:
 # - Sector: Tsebntsiatldlants
 #   - There is a route that runs the length of it (e.g. through Oiansh) that
@@ -1215,7 +1218,7 @@ def _createDbBorders(
             dbWrapLabel = rawWrapLabel if rawWrapLabel is not None else False
 
             dbLabels = None
-            if rawLabelHexX is not None and rawLabelHexY is not None:
+            if rawLabelHexX is not None and rawLabelHexY is not None and (dbLabel is not None or dbAllegiance is not None):
                 dbLabels = [multiverse.DbBorderLabel(
                     worldX=dbLabelX,
                     worldY=dbLabelY,
@@ -1285,7 +1288,7 @@ def _createDbRegions(
             dbWrapLabel = rawWrapLabel if rawWrapLabel is not None else False
 
             dbLabels = None
-            if rawLabelHexX is not None and rawLabelHexY is not None:
+            if rawLabelHexX is not None and rawLabelHexY  is not None and dbLabel is not None:
                 dbLabels = [multiverse.DbRegionLabel(
                     worldX=dbLabelX,
                     worldY=dbLabelY,
@@ -1395,7 +1398,11 @@ def convertRawLabelsToDbMapLabels(
         ) -> typing.List[multiverse.DbMapLabel]:
     dbLabels: typing.List[multiverse.DbMapLabel] = []
 
-    for rawLabel in rawMegaLabels:
+    for index, rawLabel in enumerate(rawMegaLabels):
+        if not rawLabel.text():
+            logging.warning(f'Converter ignoring mega label {index} as it has no text')
+            continue
+
         dbLabels.append(multiverse.DbMapLabel(
             text=rawLabel.text(),
             worldX=rawLabel.worldX(),
@@ -1403,7 +1410,11 @@ def convertRawLabelsToDbMapLabels(
             layer='mega',
             size='small' if rawLabel.minor() else 'large'))
 
-    for rawLabel in rawMinorLabels:
+    for index, rawLabel in enumerate(rawMinorLabels):
+        if not rawLabel.text():
+            logging.warning(f'Converter ignoring minor label {index} as it has no text')
+            continue
+
         dbLabels.append(multiverse.DbMapLabel(
             text=rawLabel.text(),
             worldX=rawLabel.worldX(),
@@ -1419,10 +1430,14 @@ def convertRawLabelsToDbMapLabels(
                 continue
             sectorNameMap[nameInfos[0].name()] = sectorInfo
 
-        for rawLabel in rawWorldLabels:
+        for index, rawLabel in enumerate(rawWorldLabels):
             sectorInfo = sectorNameMap.get(rawLabel.sector())
             if sectorInfo is None:
                 # TODO: Log this or write to reporter
+                continue
+
+            if not rawLabel.name():
+                logging.warning(f'Converter ignoring world label {index} as it has no text')
                 continue
 
             worldX, worldY = multiverse.sectorHexToWorldSpace(
