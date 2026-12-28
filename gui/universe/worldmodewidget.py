@@ -634,6 +634,7 @@ class WorldModeWidget(gui.ModeWidget):
     def _createCustomRemarksControls(self, layout: gui.FormLayoutEx) -> None:
         self._customRemarksChipList = gui.ChipList()
         self._customRemarksChipList.setMaxDisplayLength(40)
+        self._customRemarksChipList.setPlaceholderText('Enter a remark')
         self._customRemarksChipList.chipsEdited.connect(self._handleModifyWorld)
         self._customRemarksExpander = self._createParameterExpander(
             layout=layout,

@@ -50,6 +50,7 @@ class ChipList(QtWidgets.QWidget):
         self._chips = []
         self._allowDuplicates = allowDuplicates
         self._maxDisplayLength = maxDisplayLength if maxDisplayLength is not None and maxDisplayLength > 1 else None
+        self._placeholderText = None
         self._chipInput: typing.Optional[_ChipLineEdit] = None
         self._editingChipIndex: typing.Optional[int] = None
         self._pendingChipEditIndex: typing.Optional[int] = None
@@ -140,6 +141,14 @@ class ChipList(QtWidgets.QWidget):
         self._maxDisplayLength = characters if characters is not None and characters > 1 else None
         self._rebuildChips()
 
+    def placeholderText(self) -> str:
+        return self._placeholderText
+
+    def setPlaceholderText(self, text: typing.Optional[str]) -> None:
+        self._placeholderText = text
+        if self._chipInput:
+            self._chipInput.setPlaceholderText(self._placeholderText)
+
     def clear(self) -> None:
         self.setCurrentChips([])
 
@@ -162,7 +171,8 @@ class ChipList(QtWidgets.QWidget):
 
         self._editingChipIndex = None
         self._chipInput = _ChipLineEdit(self)
-        self._chipInput.setPlaceholderText('Add a chip')
+        if self._placeholderText:
+            self._chipInput.setPlaceholderText(self._placeholderText)
         self._chipInput.editingFinished.connect(self._handleUserInputFinished)
         self._chipInput.focusLost.connect(self._handleUserInputFinished)
         self._chipInput.installEventFilter(self)

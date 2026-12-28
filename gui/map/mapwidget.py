@@ -9,26 +9,6 @@ import math
 import typing
 from PyQt5 import QtWidgets, QtCore, QtGui
 
-# TODO: I want to delay regenerating tiles after a universe update for a short
-# period of time to allow for multiple edits in quick succession. I think to
-# do it I need to delay invalidating the tiles rather than the actual redraw.
-# Currently the way MapWidget rendering works is the standard tile regeneration
-# timer is started in paintEvent if there are any tiles missing. As paintEvent
-# is getting called a lot, it means, if tiles are invalidated immediately after
-# the universe edit, they are effectively immediately regenerated due to the
-# standard tile missing tile generation code. If I delay invalidating the tiles
-# it means paintEvent will continue to use the "old" tiles until they are
-# invalidated.
-# I think this could be done by having _TileCache calculate the area being
-# invalidated for each update, then rather than invalidating the actual tiles,
-# store the invalidated area. Then as more updates come in, the stored
-# invalidated update is expanded based on the invalidated update for that
-# area (alternatively the invalidated area from each update could be stored
-# in a list). Then when some timer expires it invalidates the actual tiles.
-# I think it would then need a mechanism to notify all MapWidget instances
-# that they need to redraw.
-
-
 class MapOverlay(object):
     def __init__(self, depth: int, enabled: bool = True):
         super().__init__()
