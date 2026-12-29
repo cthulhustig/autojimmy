@@ -578,7 +578,7 @@ class RulingAllegianceTable(WorldParameterTable[astronomer.Allegiance]):
             ) -> typing.List[astronomer.Allegiance]:
         return sorted(allegiances, key=lambda allegiance: allegiance.name().lower())
 
-class WorldReferenceTable(WorldParameterTable[astronomer.WorldReference]):
+class WorldHexTable(WorldParameterTable[astronomer.HexPosition]):
     def __init__(
             self,
             universe: astronomer.Universe,
@@ -609,32 +609,28 @@ class WorldReferenceTable(WorldParameterTable[astronomer.WorldReference]):
         self._sourceWorld = sourceWorld
         self.setItems(self.currentItems(), force=True)
 
-    def worldReferences(self) -> typing.List[astronomer.WorldReference]:
+    def worldHexes(self) -> typing.List[astronomer.HexPosition]:
         return self.currentItems()
 
-    def setWorldReferences(
+    def setWorldHexes(
             self,
-            references: typing.Iterable[astronomer.WorldReference],
+            hexes: typing.Iterable[astronomer.HexPosition],
             force: bool = False
             ) -> None:
-        self.setItems(references, force=force)
+        self.setItems(hexes, force=force)
 
     def _populateRow(
             self,
             row: int,
-            item: astronomer.WorldReference
+            item: astronomer.HexPosition
             ) -> None:
-        worlds = self._universe.worldsByWorldRef(
-            worldRef=item,
-            sourceSectorPos=self._sourceWorld.hex().sectorPosition()) \
-            if self._sourceWorld else []
-        if len(worlds) == 1:
-            world = worlds[0]
+        world = self._universe.worldByPosition(item)
+        if world:
             name = world.name() or gui.UnnamedWorldString
             text = f'{name} ({self._universe.formatSectorHex(hex=world.hex())})'
             tooltip = text
         else:
-            text = item.string()
+            text = '<Invalid World>'
             tooltip = 'World reference could not be resolved in this universe.'
 
         tableItem = QtWidgets.QTableWidgetItem(text)
@@ -649,10 +645,10 @@ class WorldReferenceTable(WorldParameterTable[astronomer.WorldReference]):
         editButton.clicked.connect(self._handleEditRowClicked)
         self._table.setCellWidget(row, 1, editButton)
 
-    def _itemAtRow(self, row: int) -> typing.Optional[astronomer.WorldReference]:
+    def _itemAtRow(self, row: int) -> typing.Optional[astronomer.HexPosition]:
         item = self._table.item(row, 0)
         reference = item.data(QtCore.Qt.ItemDataRole.UserRole) if item else None
-        return reference if isinstance(reference, astronomer.WorldReference) else None
+        return reference if isinstance(reference, astronomer.HexPosition) else None
 
     def _newItem(self) -> None:
         return None
@@ -665,55 +661,51 @@ class WorldReferenceTable(WorldParameterTable[astronomer.WorldReference]):
         if not isinstance(row, int) or row < 0 or row >= self._table.rowCount():
             return
 
-        oldReference = self._itemAtRow(row)
-        if oldReference is None or self._sourceWorld is None:
+        oldHex = self._itemAtRow(row)
+        if oldHex is None or self._sourceWorld is None:
             return
 
-        selectedHex = self._selectWorldReference(oldReference)
-        if selectedHex is None:
+        selectedWorld = self._selectWorld(oldHex)
+        if selectedWorld is None:
             return
 
-        newReference = self._worldReferenceForHex(selectedHex)
-        if newReference is None:
-            return
+        newHex = selectedWorld.hex()
 
         references = self.currentItems()
         if any(
-                index != row and existing.isEquivalentTo(newReference)
+                index != row and existing == newHex
                 for index, existing in enumerate(references)):
             gui.MessageBoxEx.information(
-                f'{newReference.string()!r} has already been added.')
+                f'{selectedWorld.name()!r} has already been added.')
             return
 
-        references[row] = newReference
-        self.setWorldReferences(references)
+        references[row] = newHex
+        self.setWorldHexes(references)
         self.itemsEdited.emit()
 
     def _addItem(self) -> None:
         if self._sourceWorld is None:
             return
-        selectedHex = self._selectWorldReference()
-        if selectedHex is None:
+        selectedWorld = self._selectWorld()
+        if selectedWorld is None:
             return
 
-        newReference = self._worldReferenceForHex(selectedHex)
-        if newReference is None:
-            return
+        selectedHex = selectedWorld.hex()
 
         references = self.currentItems()
-        if any(existing.isEquivalentTo(newReference) for existing in references):
-            message = f'{newReference.string()!r} has already been added.'
+        if any(existing == selectedHex for existing in references):
+            message = f'{selectedWorld.name()!r} has already been added.'
             gui.MessageBoxEx.information(message)
             return
-        references.append(newReference)
+        references.append(selectedHex)
 
-        self.setWorldReferences(references)
+        self.setWorldHexes(references)
         self.itemsEdited.emit()
 
-    def _selectWorldReference(
+    def _selectWorld(
             self,
-            reference: typing.Optional[astronomer.WorldReference] = None
-            ) -> typing.Optional[astronomer.HexPosition]:
+            worldHex: typing.Optional[astronomer.HexPosition] = None
+            ) -> typing.Optional[astronomer.World]:
         config = app.Config.instance()
         dialog = gui.HexSelectDialog(
             universe=self._universe,
@@ -726,37 +718,13 @@ class WorldReferenceTable(WorldParameterTable[astronomer.WorldReference]):
             taggingColours=config.value(option=app.ConfigOption.TaggingColours),
             parent=self)
         dialog.configureSelection(singleSelect=True, includeDeadSpace=False)
-        if reference is not None:
-            worlds = self._universe.worldsByWorldRef(
-                worldRef=reference,
-                sourceSectorPos=self._sourceWorld.hex().sectorPosition())
-            if len(worlds) == 1:
-                dialog.selectHex(worlds[0].hex(), setInfoHex=True)
+        if worldHex is not None:
+            dialog.selectHex(worldHex, setInfoHex=True)
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return None
 
         selection = dialog.selectedHexes()
         if not selection:
             return None
-        return selection[0]
-
-    def _worldReferenceForHex(
-            self,
-            selectedHex: astronomer.HexPosition
-            ) -> typing.Optional[astronomer.WorldReference]:
-        if self._universe.worldByPosition(hex=selectedHex) is None:
-            return None
-        if selectedHex.sectorPosition() == self._sourceWorld.sectorPosition():
-            sectorAbbreviation = None
-        else:
-            sector = self._universe.sectorByPosition(position=selectedHex)
-            sectorAbbreviation = sector.abbreviation() if sector else None
-            if not sectorAbbreviation:
-                message = f'Sector {sector.name()!r} doesn\'t have a sector abbreviation.'
-                gui.MessageBoxEx.critical(message)
-                return None
-
-        return astronomer.WorldReference(
-            hexX=selectedHex.offsetX(),
-            hexY=selectedHex.offsetY(),
-            sectorAbbreviation=sectorAbbreviation)
+        worldHex = selection[0]
+        return self._universe.worldByPosition(worldHex)

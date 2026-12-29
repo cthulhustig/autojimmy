@@ -961,12 +961,10 @@ class HexTable(gui.FrozenColumnListTable):
                     if world:
                         highestTagLevel = None
                         if self._worldTagging:
-                            for worldRef in world.ownerWorldReferences():
-                                refWorlds =  self._universe.worldsByWorldRef(
-                                    worldRef=worldRef,
-                                    sourceSectorPos=hex.sectorPosition())
-                                if len(refWorlds) == 1:
-                                    tagLevel = self._worldTagging.calculateWorldTagLevel(world=refWorlds[0])
+                            for ownerHex in world.ownerHexes():
+                                ownerWorld =  self._universe.worldByPosition(ownerHex)
+                                if ownerWorld:
+                                    tagLevel = self._worldTagging.calculateWorldTagLevel(world=ownerWorld)
                                     if tagLevel and (not highestTagLevel or tagLevel > highestTagLevel):
                                         highestTagLevel = tagLevel
                                 else:
@@ -980,12 +978,10 @@ class HexTable(gui.FrozenColumnListTable):
                     if world:
                         highestTagLevel = None
                         if self._worldTagging:
-                            for worldRef in world.colonyWorldReferences():
-                                refWorlds =  self._universe.worldsByWorldRef(
-                                    worldRef=worldRef,
-                                    sourceSectorPos=hex.sectorPosition())
-                                if len(refWorlds) == 1:
-                                    tagLevel = self._worldTagging.calculateWorldTagLevel(world=refWorlds[0])
+                            for colonyHex in world.colonyHexes():
+                                colonyWorld =  self._universe.worldByPosition(colonyHex)
+                                if colonyWorld:
+                                    tagLevel = self._worldTagging.calculateWorldTagLevel(world=colonyWorld)
                                     if tagLevel and (not highestTagLevel or tagLevel > highestTagLevel):
                                         highestTagLevel = tagLevel
                                 else:
@@ -1002,7 +998,7 @@ class HexTable(gui.FrozenColumnListTable):
                     if world:
                         tableItem.setData(
                             QtCore.Qt.ItemDataRole.DisplayRole,
-                            world.remarksString())
+                            self._universe.remarksStringByPosition(world.hex()))
 
                 if tableItem:
                     self.setItem(row, column, tableItem)
@@ -1199,24 +1195,22 @@ class HexTable(gui.FrozenColumnListTable):
                     taggingColours=self._taggingColours)
         elif columnType == self.ColumnType.OwnerWorlds:
             if world.ownerCount() > 0:
-                return gui.createWorldRefListTooltip(
+                return gui.createWorldListTooltip(
                     title='Owner Worlds',
                     universe=self._universe,
-                    worldRefs=world.ownerWorldReferences(),
-                    sourceSectorPos=world.hex().sectorPosition(),
+                    hexes=world.ownerHexes(),
                     worldTagging=self._worldTagging,
                     taggingColours=self._taggingColours)
         elif columnType == self.ColumnType.ColonyWorlds:
             if world.colonyCount() > 0:
-                return gui.createWorldRefListTooltip(
+                return gui.createWorldListTooltip(
                     title='Colony Worlds',
                     universe=self._universe,
-                    worldRefs=world.colonyWorldReferences(),
-                    sourceSectorPos=world.hex().sectorPosition(),
+                    hexes=world.colonyHexes(),
                     worldTagging=self._worldTagging,
                     taggingColours=self._taggingColours)
         elif columnType == self.ColumnType.Remarks:
-            return gui.createStringToolTip(world.remarksString())
+            return gui.createStringToolTip(self._universe.remarksStringByPosition(world.hex()))
 
         return None
 

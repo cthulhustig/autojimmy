@@ -275,61 +275,27 @@ class DbRulingAllegiance(DbWorldObject):
     def allegianceId(self) -> str:
         return self._allegianceId
 
-class DbOwningSystem(DbWorldObject):
-    def __init__(
-            self,
-            hexX: int,
-            hexY: int,
-            sectorAbbreviation: typing.Optional[str], # None means current sector
-            id: typing.Optional[str] = None, # None means allocate an id
-            worldId: typing.Optional[str] = None
-            ):
-        super().__init__(id=id, worldId=worldId)
-
-        survey.validateHexX(name='hexX', value=hexX)
-        survey.validateHexY(name='hexY', value=hexY)
-        common.validateStr(name='sectorAbbreviation', value=sectorAbbreviation, allowNone=True, allowEmpty=False)
-
-        self._hexX = hexX
-        self._hexY = hexY
-        self._sectorAbbreviation = sectorAbbreviation
-
-    def hexX(self) -> int:
-        return self._hexX
-
-    def hexY(self) -> int:
-        return self._hexY
-
-    def sectorAbbreviation(self) -> typing.Optional[str]:
-        return self._sectorAbbreviation
-
 class DbColonySystem(DbWorldObject):
     def __init__(
             self,
             hexX: int,
             hexY: int,
-            sectorAbbreviation: typing.Optional[str], # None means current sector
             id: typing.Optional[str] = None, # None means allocate an id
             worldId: typing.Optional[str] = None
             ):
         super().__init__(id=id, worldId=worldId)
 
-        survey.validateHexX(name='hexX', value=hexX)
-        survey.validateHexY(name='hexY', value=hexY)
-        common.validateStr(name='sectorAbbreviation', value=sectorAbbreviation, allowNone=True, allowEmpty=False)
+        common.validateInt(name='hexX', value=hexX)
+        common.validateInt(name='hexY', value=hexY)
 
         self._hexX = hexX
         self._hexY = hexY
-        self._sectorAbbreviation = sectorAbbreviation
 
     def hexX(self) -> int:
         return self._hexX
 
     def hexY(self) -> int:
         return self._hexY
-
-    def sectorAbbreviation(self) -> typing.Optional[str]:
-        return self._sectorAbbreviation
 
 class DbCustomRemark(DbWorldObject):
     def __init__(
@@ -439,7 +405,6 @@ class DbWorld(DbBody):
             tradeCodes: typing.Optional[typing.Collection[DbTradeCode]] = None,
             sophontPopulations: typing.Optional[typing.Collection[DbSophontPopulation]] = None,
             rulingAllegiances: typing.Optional[typing.Collection[DbRulingAllegiance]] = None,
-            owningSystems: typing.Optional[typing.Collection[DbOwningSystem]] = None,
             colonySystems: typing.Optional[typing.Collection[DbColonySystem]] = None,
             researchStations: typing.Optional[typing.Collection[DbResearchStation]] = None,
             customRemarks: typing.Optional[typing.Collection[DbCustomRemark]] = None,
@@ -477,7 +442,6 @@ class DbWorld(DbBody):
         DbWorld._validateTradeCodes(name='tradeCodes', value=tradeCodes, worldId=self._id)
         DbWorld._validateSophontPopulations(name='sophontPopulations', value=sophontPopulations, worldId=self._id)
         DbWorld._validateRulingAllegiances(name='rulingAllegiances', value=rulingAllegiances, worldId=self._id)
-        DbWorld._validateOwningSystems(name='owningSystems', value=owningSystems, worldId=self._id)
         DbWorld._validateColonySystems(name='colonySystems', value=colonySystems, worldId=self._id)
         DbWorld._validateResearchStations(name='researchStations', value=researchStations, worldId=self._id)
         DbWorld._validateCustomRemarks(name='customRemarks', value=customRemarks, worldId=self._id)
@@ -511,8 +475,6 @@ class DbWorld(DbBody):
         self._attachObjects(self._sophontPopulations)
         self._rulingAllegiances = list(rulingAllegiances) if rulingAllegiances else None
         self._attachObjects(self._rulingAllegiances)
-        self._owningSystems = list(owningSystems) if owningSystems else None
-        self._attachObjects(self._owningSystems)
         self._colonySystems = list(colonySystems) if colonySystems else None
         self._attachObjects(self._colonySystems)
         self._researchStations = list(researchStations) if researchStations else None
@@ -588,9 +550,6 @@ class DbWorld(DbBody):
 
     def rulingAllegiances(self) -> typing.Optional[typing.Collection[DbRulingAllegiance]]:
         return self._rulingAllegiances
-
-    def owningSystems(self) -> typing.Optional[typing.Collection[DbOwningSystem]]:
-        return self._owningSystems
 
     def colonySystems(self) -> typing.Optional[typing.Collection[DbColonySystem]]:
         return self._colonySystems
@@ -731,30 +690,6 @@ class DbWorld(DbBody):
             seen.add(allegiance)
 
     @staticmethod
-    def _validateOwningSystems(
-            name: str,
-            value: typing.Optional[typing.Collection[DbOwningSystem]],
-            worldId: typing.Optional[str]
-            ) -> None:
-        if value is None:
-            return
-
-        common.validateCollection(name=name, value=value, elementType=DbOwningSystem, allowNone=True)
-        if not value:
-            return
-
-        seen = set()
-        for owner in value:
-            currentWorldId = owner.worldId()
-            if currentWorldId is not None and currentWorldId != worldId:
-                raise ValueError(f'{name} contains owning systems that are already attached to a world')
-
-            key = (owner.hexX(), owner.hexY(), owner.sectorAbbreviation())
-            if key in seen:
-                raise ValueError(f'{name} contains multiple instances of the same owning system')
-            seen.add(key)
-
-    @staticmethod
     def _validateColonySystems(
             name: str,
             value: typing.Optional[typing.Collection[DbColonySystem]],
@@ -773,7 +708,7 @@ class DbWorld(DbBody):
             if currentWorldId is not None and currentWorldId != worldId:
                 raise ValueError(f'{name} contains colony systems that are already attached to a world')
 
-            key = (colony.hexX(), colony.hexY(), colony.sectorAbbreviation())
+            key = (colony.hexX(), colony.hexY())
             if key in seen:
                 raise ValueError(f'{name} contains multiple instances of the same colony system')
             seen.add(key)

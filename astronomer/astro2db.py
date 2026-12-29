@@ -122,39 +122,20 @@ def convertAstronomerWorldToDbSystem(
                         context=logMessageContext),
                     exc_info=ex)
 
-    astroOwningSystems = astroWorld.ownerWorldReferences()
-    dbOwningSystems = None
-    if astroOwningSystems:
-        for astroOwningSystem in astroOwningSystems:
-            try:
-                dbOwningSystem = multiverse.DbOwningSystem(
-                    hexX=astroOwningSystem.hexX(),
-                    hexY=astroOwningSystem.hexY(),
-                    sectorAbbreviation=astroOwningSystem.sectorAbbreviation())
-                if dbOwningSystems is None:
-                    dbOwningSystems: typing.List[multiverse.DbOwningSystem] = []
-                dbOwningSystems.append(dbOwningSystem)
-            except Exception as ex:
-                logging.warning('Failed to create owning system {string!r} {context}'.format(
-                        string=astroOwningSystem.string(),
-                        context=logMessageContext),
-                    exc_info=ex)
-
-    astroColonySystems = astroWorld.colonyWorldReferences()
+    astroColonyHexes = astroWorld.colonyHexes()
     dbColonySystems = None
-    if astroColonySystems:
-        for astroColonySystem in astroColonySystems:
+    if astroColonyHexes:
+        for astroColonyHex in astroColonyHexes:
             try:
                 dbColonySystem = multiverse.DbColonySystem(
-                    hexX=astroColonySystem.hexX(),
-                    hexY=astroColonySystem.hexY(),
-                    sectorAbbreviation=astroColonySystem.sectorAbbreviation())
+                    hexX=astroColonyHex.absoluteX(),
+                    hexY=astroColonyHex.absoluteY())
                 if dbColonySystems is None:
                     dbColonySystems: typing.List[multiverse.DbColonySystem] = []
                 dbColonySystems.append(dbColonySystem)
             except Exception as ex:
-                logging.warning('Failed to create colony system {string!r} {context}'.format(
-                        string=astroColonySystem.string(),
+                logging.warning('Failed to create colony system {string} {context}'.format(
+                        string=str(astroColonyHex.absolute()),
                         context=logMessageContext),
                     exc_info=ex)
 
@@ -199,8 +180,7 @@ def convertAstronomerWorldToDbSystem(
         not astroCulture.isUnknown() or \
         astroPBG.hasElement(astronomer.PBG.Element.PopulationMultiplier) or \
         dbNobilities or dbBases or dbTradeCodes or dbPopulations or \
-        dbRulingAllegiances or dbOwningSystems or dbColonySystems or \
-        dbResearchStations or dbRemarks
+        dbRulingAllegiances or dbColonySystems or dbResearchStations or dbRemarks
 
     dbWorld = None
     if hasWorld:
@@ -231,7 +211,6 @@ def convertAstronomerWorldToDbSystem(
             tradeCodes=dbTradeCodes,
             sophontPopulations=dbPopulations,
             rulingAllegiances=dbRulingAllegiances,
-            owningSystems=dbOwningSystems,
             colonySystems=dbColonySystems,
             researchStations=dbResearchStations,
             customRemarks=dbRemarks,

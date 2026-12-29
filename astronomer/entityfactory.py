@@ -1,5 +1,4 @@
 import astronomer
-import traveller
 import typing
 
 class EntityFactoryInterface(object):
@@ -80,8 +79,8 @@ class EntityFactoryInterface(object):
             tradeCodes: typing.Optional[typing.Collection[astronomer.TradeCode]] = None,
             sophontPopulations: typing.Optional[typing.Collection[astronomer.SophontPopulation]] = None,
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
-            owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
-            colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
+            ownerHexes: typing.Optional[typing.Collection[astronomer.HexPosition]] = None,
+            colonyHexes: typing.Optional[typing.Collection[astronomer.HexPosition]] = None,
             researchStations: typing.Optional[typing.Collection[str]] = None,
             customRemarks: typing.Optional[typing.Collection[str]] = None
             ) -> astronomer.World:
@@ -261,8 +260,8 @@ class DefaultEntityFactory(EntityFactoryInterface):
             tradeCodes: typing.Optional[typing.Collection[astronomer.TradeCode]] = None,
             sophontPopulations: typing.Optional[typing.Collection[astronomer.SophontPopulation]] = None,
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
-            owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
-            colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
+            ownerHexes: typing.Optional[typing.Collection[astronomer.HexPosition]] = None,
+            colonyHexes: typing.Optional[typing.Collection[astronomer.HexPosition]] = None,
             researchStations: typing.Optional[typing.Collection[astronomer.ResearchStation]] = None,
             customRemarks: typing.Optional[typing.Collection[str]] = None
             ) -> astronomer.World:
@@ -284,8 +283,8 @@ class DefaultEntityFactory(EntityFactoryInterface):
             tradeCodes=tradeCodes,
             sophontPopulations=sophontPopulations,
             rulingAllegiances=rulingAllegiances,
-            owningWorldRefs=owningWorldRefs,
-            colonyWorldRefs=colonyWorldRefs,
+            ownerHexes=ownerHexes,
+            colonyHexes=colonyHexes,
             researchStations=researchStations,
             customRemarks=customRemarks)
 

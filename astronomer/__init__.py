@@ -13,7 +13,6 @@ from .data.culture import *
 from .data.nobility import *
 from .data.stellar import *
 from .data.population import *
-from .data.worldref import *
 from .data.tradecodes import *
 from .data.researchstations import *
 from .data.sectortagging import *

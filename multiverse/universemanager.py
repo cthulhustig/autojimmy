@@ -439,6 +439,8 @@ class UniverseManager(object):
         sophontMapper = multiverse.SophontMapper(
             rawSectors=rawSectors,
             rawStockSophonts=rawStockSophonts)
+        colonyMapper = multiverse.ColonyMapper(
+            rawSectors=rawSectors)
 
         dbSectors = multiverse.convertRawSectorsToDbSectors(
             rawSectors=rawSectors)
@@ -448,7 +450,8 @@ class UniverseManager(object):
         dbSystems = multiverse.convertRawWorldsToDbSystems(
             rawSectors=rawSectors,
             allegianceMapper=allegianceMapper,
-            sophontMapper=sophontMapper)
+            sophontMapper=sophontMapper,
+            colonyMapper=colonyMapper)
         if localProgress is not None:
             localProgress.advance()
 

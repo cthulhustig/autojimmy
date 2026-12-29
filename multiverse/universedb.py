@@ -387,9 +387,6 @@ class UniverseDb(object):
     _RulingAllegiancesTableName = 'ruling_allegiances'
     _RulingAllegiancesTableSchema = 1
 
-    _OwningSystemsTableName = 'owning_systems'
-    _OwningSystemsTableSchema = 1
-
     _ColonySystemsTableName = 'colony_systems'
     _ColonySystemsTableSchema = 1
 
@@ -2542,30 +2539,6 @@ class UniverseDb(object):
 
         self._database.createTable(
             cursor=cursor,
-            tableName=UniverseDb._OwningSystemsTableName,
-            requiredSchemaVersion=UniverseDb._OwningSystemsTableSchema,
-            columns=[
-                database.ColumnDef(columnName='id', columnType=database.ColumnDef.ColumnType.Text, isPrimaryKey=True),
-                database.ColumnDef(columnName='world_id', columnType=database.ColumnDef.ColumnType.Text, isNullable=False,
-                            foreignTableName=UniverseDb._BodiesTableName, foreignColumnName='id',
-                            foreignDeleteOp=database.ColumnDef.ForeignKeyDeleteOp.Cascade),
-                # TODO: This should be converted to absolute space hex As part of the changes to move things to the universe label
-                database.ColumnDef(columnName='hex_x', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False),
-                database.ColumnDef(columnName='hex_y', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False),
-                # NOTE: This intentionally stores the abbreviation rather
-                # than the sector id so that the referenced sector doesn't
-                # need to exist in the DB at the point this sector was
-                # imported. This avoids the chicken and egg situation where
-                # it wouldn't be possible to import two sectors that
-                # reference each other as which ever was imported first
-                # would need the sector id of a sector that hasn't been
-                # imported yet.
-                database.ColumnDef(columnName='sector_abbreviation', columnType=database.ColumnDef.ColumnType.Text, isNullable=True)],
-            uniqueConstraints=[
-                database.UniqueConstraintDef(columnNames=['world_id', 'hex_x', 'hex_y', 'sector_abbreviation'])])
-
-        self._database.createTable(
-            cursor=cursor,
             tableName=UniverseDb._ColonySystemsTableName,
             requiredSchemaVersion=UniverseDb._ColonySystemsTableSchema,
             columns=[
@@ -2573,14 +2546,10 @@ class UniverseDb(object):
                 database.ColumnDef(columnName='world_id', columnType=database.ColumnDef.ColumnType.Text, isNullable=False,
                             foreignTableName=UniverseDb._BodiesTableName, foreignColumnName='id',
                             foreignDeleteOp=database.ColumnDef.ForeignKeyDeleteOp.Cascade),
-                # TODO: This should be converted to absolute space hex As part of the changes to move things to the universe label
                 database.ColumnDef(columnName='hex_x', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False),
-                database.ColumnDef(columnName='hex_y', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False),
-                # NOTE: See comment on owning systems as to why this is the
-                # abbreviation rather than the sector id
-                database.ColumnDef(columnName='sector_abbreviation', columnType=database.ColumnDef.ColumnType.Text, isNullable=True)],
+                database.ColumnDef(columnName='hex_y', columnType=database.ColumnDef.ColumnType.Integer, isNullable=False)],
             uniqueConstraints=[
-                database.UniqueConstraintDef(columnNames=['world_id', 'hex_x', 'hex_y', 'sector_abbreviation'])])
+                database.UniqueConstraintDef(columnNames=['world_id', 'hex_x', 'hex_y'])])
 
         self._database.createTable(
             cursor=cursor,
@@ -2664,16 +2633,6 @@ class UniverseDb(object):
                 ColumnParameterMapping(columnName='world_id', paramType=ColumnParameterMapping.ParamType.String, paramName='worldId'),
                 ColumnParameterMapping(columnName='allegiance_id', paramType=ColumnParameterMapping.ParamType.String, paramName='allegianceId')])
 
-        self._objectTypeToTableMapping[multiverse.DbOwningSystem] = ObjectTableMapping(
-            tableName=UniverseDb._OwningSystemsTableName,
-            objectType=multiverse.DbOwningSystem,
-            parameters=[
-                ColumnParameterMapping(columnName='id', paramType=ColumnParameterMapping.ParamType.String, paramName='id'),
-                ColumnParameterMapping(columnName='world_id', paramType=ColumnParameterMapping.ParamType.String, paramName='worldId'),
-                ColumnParameterMapping(columnName='hex_x', paramType=ColumnParameterMapping.ParamType.Integer, paramName='hexX'),
-                ColumnParameterMapping(columnName='hex_y', paramType=ColumnParameterMapping.ParamType.Integer, paramName='hexY'),
-                ColumnParameterMapping(columnName='sector_abbreviation', paramType=ColumnParameterMapping.ParamType.String, paramName='sectorAbbreviation')])
-
         self._objectTypeToTableMapping[multiverse.DbColonySystem] = ObjectTableMapping(
             tableName=UniverseDb._ColonySystemsTableName,
             objectType=multiverse.DbColonySystem,
@@ -2681,8 +2640,7 @@ class UniverseDb(object):
                 ColumnParameterMapping(columnName='id', paramType=ColumnParameterMapping.ParamType.String, paramName='id'),
                 ColumnParameterMapping(columnName='world_id', paramType=ColumnParameterMapping.ParamType.String, paramName='worldId'),
                 ColumnParameterMapping(columnName='hex_x', paramType=ColumnParameterMapping.ParamType.Integer, paramName='hexX'),
-                ColumnParameterMapping(columnName='hex_y', paramType=ColumnParameterMapping.ParamType.Integer, paramName='hexY'),
-                ColumnParameterMapping(columnName='sector_abbreviation', paramType=ColumnParameterMapping.ParamType.String, paramName='sectorAbbreviation')])
+                ColumnParameterMapping(columnName='hex_y', paramType=ColumnParameterMapping.ParamType.Integer, paramName='hexY')])
 
         self._objectTypeToTableMapping[multiverse.DbBase] = ObjectTableMapping(
             tableName=UniverseDb._BasesTableName,
@@ -2746,7 +2704,6 @@ class UniverseDb(object):
                         SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbTradeCode], parentColumnName='world_id', initParam='tradeCodes'),
                         SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbSophontPopulation], parentColumnName='world_id', initParam='sophontPopulations'),
                         SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbRulingAllegiance], parentColumnName='world_id', initParam='rulingAllegiances'),
-                        SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbOwningSystem], parentColumnName='world_id', initParam='owningSystems'),
                         SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbColonySystem], parentColumnName='world_id', initParam='colonySystems'),
                         SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbResearchStation], parentColumnName='world_id', initParam='researchStations'),
                         SubTableParameterMapping(table=self._objectTypeToTableMapping[multiverse.DbCustomRemark], parentColumnName='world_id', initParam='customRemarks')])])

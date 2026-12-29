@@ -847,7 +847,7 @@ class RemarksFilter(WorldFilter):
             rules: traveller.Rules,
             tagging: logic.WorldTagging
             ) -> bool:
-        remarks = world.remarksString()
+        remarks = universe.remarksStringByPosition(world.hex())
         if self._operation == StringFilterOperation.ContainsString:
             if self._regex.search(remarks):
                 return True

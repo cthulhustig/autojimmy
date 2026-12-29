@@ -240,7 +240,8 @@ def _createDbBodies(
         rawMetadata: survey.RawMetadata,
         rawWorld: survey.RawWorld,
         allegianceMapper: multiverse.AllegianceMapper,
-        sophontMapper: multiverse.SophontMapper
+        sophontMapper: multiverse.SophontMapper,
+        colonyMapper: multiverse.ColonyMapper
         ) -> typing.Optional[typing.List[multiverse.DbBody]]:
     rawSystemName = rawWorld.name()
     dbSystemName = rawSystemName if rawSystemName else None
@@ -292,13 +293,10 @@ def _createDbBodies(
         rawWorld=rawWorld,
         sophontMapper=sophontMapper)
 
-    dbOwningSystems = _createDbOwningSystems(
-        rawMetadata=rawMetadata,
-        rawWorld=rawWorld)
-
     dbColonySystems = _createDbColonySystems(
         rawMetadata=rawMetadata,
-        rawWorld=rawWorld)
+        rawWorld=rawWorld,
+        colonyMapper=colonyMapper)
 
     dbRulingAllegiances = _createDbRulingAllegiances(
         rawMetadata=rawMetadata,
@@ -327,8 +325,7 @@ def _createDbBodies(
         dbResources or dbLabour or dbInfrastructure or dbEfficiency or \
         dbHeterogeneity or dbAcceptance or dbStrangeness or dbSymbols or \
         dbPopulationMultiplier or dbTradeCodes or dbSophontPopulations or \
-        dbRulingAllegiances or dbOwningSystems or dbColonySystems or \
-        dbResearchStations or dbCustomRemarks
+        dbRulingAllegiances or dbColonySystems or dbResearchStations or dbCustomRemarks
     numSystemWorlds = rawWorld.systemWorlds()
     if not hasData and not numSystemWorlds:
         return None
@@ -359,7 +356,6 @@ def _createDbBodies(
         tradeCodes=dbTradeCodes,
         sophontPopulations=dbSophontPopulations,
         rulingAllegiances=dbRulingAllegiances,
-        owningSystems=dbOwningSystems,
         colonySystems=dbColonySystems,
         researchStations=dbResearchStations,
         customRemarks=dbCustomRemarks)]
@@ -585,90 +581,21 @@ def _createDbSophontPopulations(
 
     return dbSophontPopulations
 
-def _createDbOwningSystems(
-        rawMetadata: survey.RawMetadata,
-        rawWorld: survey.RawWorld
-        ) -> typing.Optional[typing.List[multiverse.DbOwningSystem]]:
-    rawRemarks = rawWorld.remarks()
-    if rawRemarks is None:
-        return None
-
-    rawOwningSystems = rawRemarks.owningSystems()
-    if not rawOwningSystems:
-        return None
-
-    dbOwningSystems = []
-    seenOwners = set()
-    for rawHexRef in rawOwningSystems:
-        rawHexX = rawHexRef.x()
-        rawHexY = rawHexRef.y()
-        rawSectorAbbreviation = rawHexRef.sector()
-        if not rawSectorAbbreviation:
-            rawSectorAbbreviation = None
-        elif rawSectorAbbreviation == rawMetadata.abbreviation():
-            # If the sector abbreviation is the same as the current sector
-            # abbreviation then it can be omitted
-            rawSectorAbbreviation = None
-
-        key = (rawHexX, rawHexY, rawSectorAbbreviation)
-        if key in seenOwners:
-            logging.warning('Converter ignoring duplicate owner world for {world} in {sector}'.format(
-                world=rawWorld.name() if rawWorld.name() else survey.formatHexString(rawWorld.x(), rawWorld.y()),
-                sector=rawMetadata.canonicalName()))
-            continue
-        seenOwners.add(key)
-
-        try:
-            dbOwningSystems.append(multiverse.DbOwningSystem(
-                hexX=rawHexX,
-                hexY=rawHexY,
-                sectorAbbreviation=rawSectorAbbreviation))
-        except Exception as ex:
-            logging.error('Converter failed to construct owner world for {world} in {sector}'.format(
-                    world=rawWorld.name() if rawWorld.name() else survey.formatHexString(rawWorld.x(), rawWorld.y()),
-                    sector=rawMetadata.canonicalName()),
-                exc_info=ex)
-
-    return dbOwningSystems
-
 def _createDbColonySystems(
         rawMetadata: survey.RawMetadata,
         rawWorld: survey.RawWorld,
+        colonyMapper: multiverse.ColonyMapper
         ) -> typing.Optional[typing.List[multiverse.DbColonySystem]]:
-    rawRemarks = rawWorld.remarks()
-    if rawRemarks is None:
-        return None
-
-    rawColonySystems = rawRemarks.colonySystems()
-    if not rawColonySystems:
+    colonies = colonyMapper.lookupColonies(rawMetadata=rawMetadata, rawWorld=rawWorld)
+    if not colonies:
         return None
 
     dbColonySystems = []
-    seenColonies = set()
-    for rawHexRef in rawColonySystems:
-        rawHexX = rawHexRef.x()
-        rawHexY = rawHexRef.y()
-        rawSectorAbbreviation = rawHexRef.sector()
-        if not rawSectorAbbreviation:
-            rawSectorAbbreviation = None
-        elif rawSectorAbbreviation == rawMetadata.abbreviation():
-            # If the sector abbreviation is the same as the current sector
-            # abbreviation then it can be omitted
-            rawSectorAbbreviation = None
-
-        key = (rawHexX, rawHexY, rawSectorAbbreviation)
-        if key in seenColonies:
-            logging.warning('Converter ignoring duplicate colony world for {world} in {sector}'.format(
-                world=rawWorld.name() if rawWorld.name() else survey.formatHexString(rawWorld.x(), rawWorld.y()),
-                sector=rawMetadata.canonicalName()))
-            continue
-        seenColonies.add(key)
-
+    for colonyHex in colonies:
         try:
             dbColonySystems.append(multiverse.DbColonySystem(
-                hexX=rawHexX,
-                hexY=rawHexY,
-                sectorAbbreviation=rawSectorAbbreviation))
+                hexX=colonyHex[0],
+                hexY=colonyHex[1]))
         except Exception as ex:
             logging.error('Converter failed to construct colony world for {world} in {sector}'.format(
                     world=rawWorld.name() if rawWorld.name() else survey.formatHexString(rawWorld.x(), rawWorld.y()),
@@ -865,7 +792,8 @@ def _createDbSystems(
         rawMetadata: survey.RawMetadata,
         rawWorlds: typing.Collection[survey.RawWorld],
         allegianceMapper: multiverse.AllegianceMapper,
-        sophontMapper: multiverse.SophontMapper
+        sophontMapper: multiverse.SophontMapper,
+        colonyMapper: multiverse.ColonyMapper
         ) -> typing.List[multiverse.DbSystem]:
     dbSystems = []
 
@@ -945,7 +873,8 @@ def _createDbSystems(
                 rawMetadata=rawMetadata,
                 rawWorld=rawWorld,
                 allegianceMapper=allegianceMapper,
-                sophontMapper=sophontMapper)
+                sophontMapper=sophontMapper,
+                colonyMapper=colonyMapper)
 
             if dbBodies is not None:
                 numCreatedWorlds = 0
@@ -1748,7 +1677,8 @@ def convertRawSectorsToDbSectors(
 def convertRawWorldsToDbSystems(
         rawSectors: typing.List[typing.Tuple[survey.RawMetadata, typing.Collection[survey.RawWorld]]],
         allegianceMapper: multiverse.AllegianceMapper,
-        sophontMapper: multiverse.SophontMapper
+        sophontMapper: multiverse.SophontMapper,
+        colonyMapper: multiverse.ColonyMapper
         ) -> typing.List[multiverse.DbSystem]:
     dbSectors: typing.List[multiverse.DbSector] = []
     for rawMetadata, rawWorlds in rawSectors:
@@ -1756,7 +1686,8 @@ def convertRawWorldsToDbSystems(
             rawMetadata=rawMetadata,
             rawWorlds=rawWorlds,
             allegianceMapper=allegianceMapper,
-            sophontMapper=sophontMapper))
+            sophontMapper=sophontMapper,
+            colonyMapper=colonyMapper))
 
     return dbSectors
 

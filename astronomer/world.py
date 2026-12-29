@@ -1,7 +1,6 @@
 import astronomer
 import common
 import math
-import survey
 import traveller
 import typing
 
@@ -24,8 +23,8 @@ class World(astronomer.Entity):
             tradeCodes: typing.Optional[typing.Collection[astronomer.TradeCode]] = None,
             sophontPopulations: typing.Optional[typing.Collection[astronomer.SophontPopulation]] = None,
             rulingAllegiances: typing.Optional[typing.Collection[astronomer.Allegiance]] = None,
-            owningWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
-            colonyWorldRefs: typing.Optional[typing.Collection[astronomer.WorldReference]] = None,
+            ownerHexes: typing.Optional[typing.Collection[astronomer.HexPosition]] = None,
+            colonyHexes: typing.Optional[typing.Collection[astronomer.HexPosition]] = None,
             researchStations: typing.Optional[typing.Collection[astronomer.ResearchStation]] = None,
             customRemarks: typing.Optional[typing.Collection[str]] = None,
             entityId: typing.Optional[str] = None
@@ -48,8 +47,8 @@ class World(astronomer.Entity):
         common.validateCollection(name='tradeCodes', value=tradeCodes, elementType=astronomer.TradeCode, allowNone=True)
         common.validateCollection(name='sophontPopulations', value=sophontPopulations, elementType=astronomer.SophontPopulation, allowNone=True)
         common.validateCollection(name='rulingAllegiances', value=rulingAllegiances, elementType=astronomer.Allegiance, allowNone=True)
-        common.validateCollection(name='owningWorldRefs', value=owningWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
-        common.validateCollection(name='colonyWorldRefs', value=colonyWorldRefs, elementType=astronomer.WorldReference, allowNone=True)
+        common.validateCollection(name='ownerHexes', value=ownerHexes, elementType=astronomer.HexPosition, allowNone=True)
+        common.validateCollection(name='colonyHexes', value=colonyHexes, elementType=astronomer.HexPosition, allowNone=True)
         common.validateCollection(name='researchStations', value=researchStations, elementType=astronomer.ResearchStation, allowNone=True)
         common.validateCollection(name='customRemarks', value=customRemarks, elementType=str, allowNone=True)
 
@@ -69,8 +68,8 @@ class World(astronomer.Entity):
         self._tradeCodes = common.OrderedSet(tradeCodes) if tradeCodes else common.OrderedSet()
         self._sophontPopulations = tuple(sophontPopulations) if sophontPopulations else ()
         self._rulingAllegiances = tuple(rulingAllegiances) if rulingAllegiances else ()
-        self._owningWorldRefs = tuple(owningWorldRefs) if owningWorldRefs else ()
-        self._colonyWorldRefs = tuple(colonyWorldRefs) if colonyWorldRefs else ()
+        self._ownerHexes = tuple(ownerHexes) if ownerHexes else ()
+        self._colonyHexes = tuple(colonyHexes) if colonyHexes else ()
         self._researchStations = common.OrderedSet(researchStations) if researchStations else common.OrderedSet()
         self._customRemarks = common.OrderedSet(customRemarks) if customRemarks else common.OrderedSet()
 
@@ -266,22 +265,22 @@ class World(astronomer.Entity):
         return common.ConstSequenceRef(self._rulingAllegiances)
 
     def ownerCount(self) -> int:
-        return len(self._owningWorldRefs)
+        return len(self._ownerHexes)
 
-    def ownerWorldReferences(self) -> typing.Sequence[astronomer.WorldReference]:
-        return common.ConstSequenceRef(self._owningWorldRefs)
+    def ownerHexes(self) -> typing.Sequence[astronomer.HexPosition]:
+        return common.ConstSequenceRef(self._ownerHexes)
 
-    def hasOwnerWorldReference(self, ref: astronomer.WorldReference) -> bool:
-        return ref in self._owningWorldRefs
+    def hasOwner(self, hex: astronomer.HexPosition) -> bool:
+        return hex in self._ownerHexes
 
     def colonyCount(self) -> int:
-        return len(self._colonyWorldRefs)
+        return len(self._colonyHexes)
 
-    def colonyWorldReferences(self) -> typing.Sequence[astronomer.WorldReference]:
-        return common.ConstSequenceRef(self._colonyWorldRefs)
+    def colonyHexes(self) -> typing.Sequence[astronomer.HexPosition]:
+        return common.ConstSequenceRef(self._colonyHexes)
 
-    def hasColonyWorldReference(self, ref: astronomer.WorldReference) -> bool:
-        return ref in self._colonyWorldRefs
+    def hasColony(self, hex: astronomer.HexPosition) -> bool:
+        return hex in self._colonyHexes
 
     def researchStations(self) -> typing.Sequence[astronomer.ResearchStation]:
         return common.ConstSequenceRef(self._researchStations)
@@ -297,67 +296,6 @@ class World(astronomer.Entity):
 
     def hasCustomRemark(self, remark: str) -> bool:
         return remark in self._customRemarks
-
-    def remarksString(self) -> str:
-        if self._remarksString is not None:
-            return self._remarksString
-
-        tradeCodes = []
-        majorRaceHomeWorlds = []
-        minorRaceHomeWorlds = []
-        sophontPopulations = []
-        dieBackSophonts = []
-        owningSystems = []
-        colonySystems = []
-        rulingAllegiances = []
-        researchStations = []
-
-        for tradeCode in self._tradeCodes:
-            tradeCodes.append(astronomer.tradeCodeToString(tradeCode))
-        tradeCodes.sort()
-
-        for population in self._sophontPopulations:
-            # NOTE: Home world and die back checks are intentionally separate so
-            # that a sophonts home world can be marked as die back if they user
-            # wants. If it is marked as die back, any population other than None
-            # doesn't really make sense but I'm not doing anything to prevent it.
-            if population.isHomeWorld():
-                if population.isMajorRace():
-                    majorRaceHomeWorlds.append((population.name(), population.percentage()))
-                else:
-                    minorRaceHomeWorlds.append((population.name(), population.percentage()))
-
-            if population.isDieBack():
-                dieBackSophonts.append(population.name())
-            elif not population.isHomeWorld():
-                # It's not die back and not a home world so just add a standard
-                # population entry
-                sophontPopulations.append((population.code(), population.percentage()))
-
-        for owner in self._owningWorldRefs:
-            owningSystems.append((owner.hexX(), owner.hexY(), owner.sectorAbbreviation()))
-
-        for colony in self._colonyWorldRefs:
-            colonySystems.append((colony.hexX(), colony.hexY(), colony.sectorAbbreviation()))
-
-        for allegiance in self._rulingAllegiances:
-            rulingAllegiances.append(allegiance.code())
-
-        for station in self._researchStations:
-            researchStations.append(astronomer.researchStationToCode(station))
-
-        self._remarksString = survey.formatRemarksString(
-            tradeCodes=tradeCodes,
-            majorRaceHomeWorlds=majorRaceHomeWorlds,
-            minorRaceHomeWorlds=minorRaceHomeWorlds,
-            sophontPopulations=sophontPopulations,
-            dieBackSophonts=dieBackSophonts,
-            owningSystems=owningSystems,
-            colonySystems=colonySystems,
-            rulingAllegiances=rulingAllegiances,
-            researchStations=researchStations,
-            customRemarks=self._customRemarks)
-        return self._remarksString
 
     def parsecsTo(
             self,
@@ -398,9 +336,9 @@ class World(astronomer.Entity):
                 all(self._sophontPopulations[i].isEquivalentTo(other._sophontPopulations[i]) for i in range(len(self._sophontPopulations)))) and \
             (len(self._rulingAllegiances) == len(other._rulingAllegiances) and \
                 all(self._rulingAllegiances[i].entityId() == other._rulingAllegiances[i].entityId() for i in range(len(self._rulingAllegiances)))) and \
-            (len(self._owningWorldRefs) == len(other._owningWorldRefs) and \
-                all(self._owningWorldRefs[i].isEquivalentTo(other._owningWorldRefs[i]) for i in range(len(self._owningWorldRefs)))) and \
-            (len(self._colonyWorldRefs) == len(other._colonyWorldRefs) and \
-                all(self._colonyWorldRefs[i].isEquivalentTo(other._colonyWorldRefs[i]) for i in range(len(self._colonyWorldRefs)))) and \
+            (len(self._ownerHexes) == len(other._ownerHexes) and \
+                all(self._ownerHexes[i] == other._ownerHexes[i] for i in range(len(self._ownerHexes)))) and \
+            (len(self._colonyHexes) == len(other._colonyHexes) and \
+                all(self._colonyHexes[i] == other._colonyHexes[i] for i in range(len(self._colonyHexes)))) and \
             self._researchStations == other._researchStations and \
             self._customRemarks == other._customRemarks

@@ -606,7 +606,7 @@ class WorldModeWidget(gui.ModeWidget):
             table=self._rulingAllegianceTable)
 
     def _createOwningWorldControls(self, layout: gui.FormLayoutEx) -> None:
-        self._owningWorldTable = gui.WorldReferenceTable(universe=self._universe)
+        self._owningWorldTable = gui.WorldHexTable(universe=self._universe)
         self._owningWorldTable.itemsEdited.connect(self._handleModifyWorld)
         self._owningWorldExpander = self._createParameterExpander(
             layout=layout,
@@ -614,7 +614,7 @@ class WorldModeWidget(gui.ModeWidget):
             table=self._owningWorldTable)
 
     def _createColonyWorldControls(self, layout: gui.FormLayoutEx) -> None:
-        self._colonyWorldTable = gui.WorldReferenceTable(universe=self._universe)
+        self._colonyWorldTable = gui.WorldHexTable(universe=self._universe)
         self._colonyWorldTable.itemsEdited.connect(self._handleModifyWorld)
         self._colonyWorldExpander = self._createParameterExpander(
             layout=layout,
@@ -706,14 +706,14 @@ class WorldModeWidget(gui.ModeWidget):
                 self._owningWorldTable.setContext(
                     universe=self._universe,
                     sourceWorld=self._world)
-                self._owningWorldTable.setWorldReferences(
-                    self._world.ownerWorldReferences(),
+                self._owningWorldTable.setWorldHexes(
+                    self._world.ownerHexes(),
                     force=worldChanged)
                 self._colonyWorldTable.setContext(
                     universe=self._universe,
                     sourceWorld=self._world)
-                self._colonyWorldTable.setWorldReferences(
-                    self._world.colonyWorldReferences(),
+                self._colonyWorldTable.setWorldHexes(
+                    self._world.colonyHexes(),
                     force=worldChanged)
                 self._researchStationChipList.setCurrentEnums(self._world.researchStations())
                 self._customRemarksChipList.setCurrentChips(self._world.customRemarks())
@@ -747,13 +747,13 @@ class WorldModeWidget(gui.ModeWidget):
                 self._owningWorldTable.setContext(
                     universe=self._universe,
                     sourceWorld=None)
-                self._owningWorldTable.setWorldReferences(
+                self._owningWorldTable.setWorldHexes(
                     [],
                     force=worldChanged)
                 self._colonyWorldTable.setContext(
                     universe=self._universe,
                     sourceWorld=None)
-                self._colonyWorldTable.setWorldReferences(
+                self._colonyWorldTable.setWorldHexes(
                     [],
                     force=worldChanged)
                 self._researchStationChipList.clear()
@@ -953,8 +953,8 @@ class WorldModeWidget(gui.ModeWidget):
                 tradeCodes=self._tradeCodesChipList.currentEnums(),
                 sophontPopulations=self._sophontPopulationTable.sophontPopulations(),
                 rulingAllegiances=self._rulingAllegianceTable.rulingAllegiances(),
-                owningWorldRefs=self._owningWorldTable.worldReferences(),
-                colonyWorldRefs=self._colonyWorldTable.worldReferences(),
+                ownerHexes=self._owningWorldTable.worldHexes(),
+                colonyHexes=self._colonyWorldTable.worldHexes(),
                 researchStations=self._researchStationChipList.currentEnums(),
                 customRemarks=self._customRemarksChipList.currentChips())
 

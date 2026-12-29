@@ -235,6 +235,33 @@ def convertDbSystemsToAstronomerWorlds(
             weight=1,
             steps=math.ceil(objectCount / chunkSize))
 
+    colonyHexToOwnerHexesMap: typing.Dict[astronomer.HexPosition, typing.List[astronomer.HexPosition]] = {}
+    for dbSystem in dbSystems:
+        dbBodies = dbSystem.bodies()
+        if not dbBodies:
+            continue
+
+        for dbBody in dbBodies:
+            if not isinstance(dbBody, multiverse.DbWorld):
+                continue
+            dbColonies = dbBody.colonySystems()
+            if not dbColonies:
+                continue
+
+            ownerHex = astronomer.HexPosition(
+                absoluteX=dbSystem.hexX(),
+                absoluteY=dbSystem.hexY())
+
+            for dbColony in dbColonies:
+                colonyHex = astronomer.HexPosition(
+                    absoluteX=dbColony.hexX(),
+                    absoluteY=dbColony.hexY())
+                ownerHexes = colonyHexToOwnerHexesMap.get(colonyHex)
+                if ownerHexes is None:
+                    ownerHexes = []
+                    colonyHexToOwnerHexesMap[colonyHex] = ownerHexes
+                ownerHexes.append(ownerHex)
+
     dbIdToAstroAllegianceMap = {a.entityId(): a for a in astroAllegiances} if astroAllegiances is not None else {}
     dbIdToAstroSophontMap = {s.entityId(): s for s in astroSophonts} if astroSophonts is not None else {}
     astroWorlds = []
@@ -287,8 +314,8 @@ def convertDbSystemsToAstronomerWorlds(
                 tradeCodes = None
                 sophontPopulations = None
                 rulingAllegiances = None
-                owningWorldRefs = None
-                colonyWorldRefs = None
+                ownerHexes = None
+                colonyHexes = None
                 researchStations = None
                 customRemarks = None
                 if dbMainWorld:
@@ -382,32 +409,18 @@ def convertDbSystemsToAstronomerWorlds(
                                 continue
                             rulingAllegiances.append(rulingAllegiance)
 
-                    dbOwningSystems = dbMainWorld.owningSystems()
-                    owningWorldRefs: typing.Optional[typing.List[astronomer.WorldReference]] = None
-                    if dbOwningSystems:
-                        owningWorldRefs = []
-                        for dbOwningSystem in dbOwningSystems:
-                            try:
-                                owningWorldRefs.append(astronomer.WorldReference(
-                                    hexX=dbOwningSystem.hexX(),
-                                    hexY=dbOwningSystem.hexY(),
-                                    sectorAbbreviation=dbOwningSystem.sectorAbbreviation()))
-                            except Exception as ex:
-                                logging.warning('Failed to create world reference for owning system {objectId!r} {context}'.format(
-                                        objectId=dbOwningSystem.id(),
-                                        context=logMessageContext),
-                                    exc_info=ex)
+                    # Owner hexes should already have been pre-calculated
+                    ownerHexes = colonyHexToOwnerHexesMap.get(worldHex)
 
                     dbColonySystems = dbMainWorld.colonySystems()
-                    colonyWorldRefs: typing.Optional[typing.List[astronomer.WorldReference]] = None
+                    colonyHexes: typing.Optional[typing.List[astronomer.HexPosition]] = None
                     if dbColonySystems:
-                        colonyWorldRefs = []
+                        colonyHexes = []
                         for dbColonySystem in dbColonySystems:
                             try:
-                                colonyWorldRefs.append(astronomer.WorldReference(
-                                    hexX=dbColonySystem.hexX(),
-                                    hexY=dbColonySystem.hexY(),
-                                    sectorAbbreviation=dbColonySystem.sectorAbbreviation()))
+                                colonyHexes.append(astronomer.HexPosition(
+                                    absoluteX=dbColonySystem.hexX(),
+                                    absoluteY=dbColonySystem.hexY()))
                             except Exception as ex:
                                 logging.warning('Failed to create world reference for colony system {objectId} {context}'.format(
                                         objectId=dbColonySystem.id(),
@@ -555,8 +568,8 @@ def convertDbSystemsToAstronomerWorlds(
                     tradeCodes=tradeCodes,
                     sophontPopulations=sophontPopulations,
                     rulingAllegiances=rulingAllegiances,
-                    owningWorldRefs=owningWorldRefs,
-                    colonyWorldRefs=colonyWorldRefs,
+                    ownerHexes=ownerHexes,
+                    colonyHexes=colonyHexes,
                     researchStations=researchStations,
                     customRemarks=customRemarks))
             except Exception as ex:

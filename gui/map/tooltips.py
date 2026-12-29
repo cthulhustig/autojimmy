@@ -140,30 +140,18 @@ def createHexToolTip(
 
         if world.ownerCount() > 0:
             ownerInfo: typing.List[typing.Tuple[str, logic.TagLevel]] = []
-            for ownerWorldRef in world.ownerWorldReferences():
-                ownerWorlds = universe.worldsByWorldRef(
-                    worldRef=ownerWorldRef,
-                    sourceSectorPos=hex.sectorPosition())
-                if len(ownerWorlds) == 1:
-                    ownerWorld = ownerWorlds[0]
+            for ownerHex in world.ownerHexes():
+                ownerWorld = universe.worldByPosition(ownerHex)
+                if ownerWorld:
                     ownerString = '{world} ({hex})'.format(
                         world=ownerWorld.name() if ownerWorld.name() else gui.UnnamedWorldString,
                         hex=universe.formatSectorHex(hex=ownerWorld.hex()))
                     tagLevel = worldTagging.calculateWorldTagLevel(world=ownerWorld) if worldTagging else None
                     ownerInfo.append((ownerString, tagLevel))
-                elif len(ownerWorlds) > 1:
-                    # There are multiple sectors with the code specified in the world ref
-                    # so which world it is referring to is ambiguous
-                    for ownerWorld in ownerWorlds:
-                        ownerString = 'Ambiguous: {world} ({hex})'.format(
-                            world=ownerWorld.name() if ownerWorld.name() else gui.UnnamedWorldString,
-                            hex=universe.formatSectorHex(hex=ownerWorld.hex()))
-                        tagLevel = worldTagging.calculateWorldTagLevel(world=ownerWorld) if worldTagging else None
-                        ownerInfo.append((ownerString, logic.TagLevel.Danger))
                 else:
                     # We don't know about this world so just display the sector hex and tag it as danger
                     ownerString = 'Unknown world at {refString!r}'.format(
-                        refString=ownerWorldRef.string())
+                        refString=universe.canonicalHexName(ownerHex))
                     ownerInfo.append((ownerString, logic.TagLevel.Danger))
 
             if len(ownerInfo) == 1:
@@ -285,7 +273,7 @@ def createHexToolTip(
         #
         # Remarks
         #
-        remarks = world.remarksString()
+        remarks = universe.remarksStringByPosition(world.hex())
         if remarks:
             toolTip += f'<li>Remarks: {html.escape(remarks)}</li>'
 
@@ -388,31 +376,18 @@ def createHexToolTip(
         #
         if world.colonyCount() > 0:
             colonyInfo: typing.List[typing.Tuple[str, logic.TagLevel]] = []
-            for colonyWorldRef in world.colonyWorldReferences():
-                colonyWorlds = universe.worldsByWorldRef(
-                    worldRef=colonyWorldRef,
-                    sourceSectorPos=hex.sectorPosition())
-
-                if len(colonyWorlds) == 1:
-                    colonyWorld = colonyWorlds[0]
+            for colonyHex in world.colonyHexes():
+                colonyWorld = universe.worldByPosition(colonyHex)
+                if colonyWorld:
                     colonyString = '{world} ({hex})'.format(
                         world=colonyWorld.name() if colonyWorld.name() else gui.UnnamedWorldString,
                         hex=universe.formatSectorHex(hex=colonyWorld.hex()))
                     tagLevel = worldTagging.calculateWorldTagLevel(world=colonyWorld) if worldTagging else None
                     colonyInfo.append((colonyString, tagLevel))
-                elif len(colonyWorlds) > 1:
-                    # There are multiple sectors with the code specified in the world ref
-                    # so which world it is referring to is ambiguous
-                    for colonyWorld in colonyWorlds:
-                        colonyString = 'Ambiguous: {world} ({hex})'.format(
-                            world=colonyWorld.name() if colonyWorld.name() else gui.UnnamedWorldString,
-                            hex=universe.formatSectorHex(hex=colonyWorld.hex()))
-                        tagLevel = worldTagging.calculateWorldTagLevel(world=colonyWorld) if worldTagging else None
-                        colonyInfo.append((colonyString, logic.TagLevel.Danger))
                 else:
                     # We don't know about this world so just display the sector hex and tag it as danger
                     colonyString = 'Unknown world at {refString!r}'.format(
-                        refString=colonyWorldRef.string())
+                        refString=universe.canonicalHexName(colonyHex))
                     colonyInfo.append((colonyString, logic.TagLevel.Danger))
 
             toolTip += '<li>Colonies</li>'
@@ -528,49 +503,30 @@ def createBasesToolTip(
         strings=baseStrings,
         stringColours=baseColours)
 
-def createWorldRefListTooltip(
+def createWorldListTooltip(
         title: str,
         universe: astronomer.Universe,
-        worldRefs: typing.Iterable[astronomer.WorldReference],
-        sourceSectorPos: astronomer.SectorPosition,
+        hexes: typing.Iterable[astronomer.HexPosition],
         worldTagging: typing.Optional[logic.WorldTagging] = None,
         taggingColours: typing.Optional[app.TaggingColours] = None
         ) -> str:
     listStrings = []
     listColours = {}
 
-    for worldRef in worldRefs:
-        refWorlds = universe.worldsByWorldRef(
-            worldRef=worldRef,
-            sourceSectorPos=sourceSectorPos)
-
-        if len(refWorlds) == 1:
-            refWorld = refWorlds[0]
+    for worldHex in hexes:
+        world = universe.worldByPosition(worldHex)
+        if world:
             lineString = '{world} ({hex})'.format(
-                world=refWorld.name() if refWorld.name() else gui.UnnamedWorldString,
-                hex=universe.formatSectorHex(hex=refWorld.hex()))
+                world=world.name() if world.name() else gui.UnnamedWorldString,
+                hex=universe.formatSectorHex(hex=world.hex()))
             listStrings.append(lineString)
             if worldTagging and taggingColours:
-                tagLevel = worldTagging.calculateWorldTagLevel(world=refWorld)
+                tagLevel = worldTagging.calculateWorldTagLevel(world=world)
                 if tagLevel:
                     listColours[lineString] = taggingColours.colour(level=tagLevel)
-        elif len(refWorlds) > 1:
-            # There are multiple sectors with the code specified in the world ref
-            # so which world it is referring to is ambiguous
-            for refWorld in refWorlds:
-                lineString = 'Ambiguous: {world} ({hex})'.format(
-                    world=refWorld.name() if refWorld.name() else gui.UnnamedWorldString,
-                    hex=universe.formatSectorHex(hex=refWorld.hex()))
-                listStrings.append(lineString)
-                if taggingColours:
-                    listColours[lineString] = taggingColours.colour(level=logic.TagLevel.Danger)
         else:
-            if worldRef.sectorAbbreviation():
-                refWorld = 'Unknown world at {refString!r}'.format(
-                    refString=worldRef.string())
-            else:
-                refWorld = 'Unknown world at {refString!r} in current sector'.format(
-                    refString=worldRef.string())
+            lineString = 'Unknown world at {refString!r}'.format(
+                refString=universe.canonicalHexName(worldHex))
 
             listStrings.append(lineString)
             if taggingColours:

@@ -2,6 +2,7 @@ import astronomer
 import common
 import math
 import re
+import survey
 import typing
 
 class Universe(object):
@@ -140,32 +141,6 @@ class Universe(object):
                 if filterCallback(world):
                     worlds.append(world)
             return worlds
-
-    def worldsByWorldRef(
-            self,
-            worldRef: astronomer.WorldReference,
-            sourceSectorPos: astronomer.SectorPosition
-            ) -> typing.List[astronomer.World]:
-        sectors: typing.List[astronomer.Sector] = []
-        if worldRef.sectorAbbreviation():
-            sectors.extend(self.sectorsByAbbreviation(
-                abbreviation=worldRef.sectorAbbreviation()))
-        else:
-            sector = self.sectorByPosition(position=sourceSectorPos)
-            if sector:
-                sectors.append(sector)
-
-        worlds: typing.List[astronomer.World] = []
-        for sector in sectors:
-            hex = astronomer.HexPosition(
-                sectorPos=sector.position(),
-                offsetX=worldRef.hexX(),
-                offsetY=worldRef.hexY())
-            world = self.worldByPosition(hex=hex)
-            if world:
-                worlds.append(world)
-
-        return worlds
 
     def worldByPosition(
             self,
@@ -502,6 +477,86 @@ class Universe(object):
             if subsectorName:
                 sectorString += f'/{subsectorName}'
         return f'{hexString} ({sectorString})'
+
+    # NOTE: The full remarks string needs to be generated at the universe level
+    # as colony sector abbreviations need to be resolved
+    def remarksStringByPosition(
+            self,
+            hex: astronomer.HexPosition
+            ) -> str:
+        world = self.worldByPosition(hex)
+
+        tradeCodes = []
+        majorRaceHomeWorlds = []
+        minorRaceHomeWorlds = []
+        sophontPopulations = []
+        dieBackSophonts = []
+        owningSystems = []
+        colonySystems = []
+        rulingAllegiances = []
+        researchStations = []
+
+        for tradeCode in world.tradeCodes():
+            tradeCodes.append(astronomer.tradeCodeToString(tradeCode))
+        tradeCodes.sort()
+
+        for population in world.sophontPopulations():
+            # NOTE: Home world and die back checks are intentionally separate so
+            # that a sophonts home world can be marked as die back if they user
+            # wants. If it is marked as die back, any population other than None
+            # doesn't really make sense but I'm not doing anything to prevent it.
+            if population.isHomeWorld():
+                if population.isMajorRace():
+                    majorRaceHomeWorlds.append((population.name(), population.percentage()))
+                else:
+                    minorRaceHomeWorlds.append((population.name(), population.percentage()))
+
+            if population.isDieBack():
+                dieBackSophonts.append(population.name())
+            elif not population.isHomeWorld():
+                # It's not die back and not a home world so just add a standard
+                # population entry
+                sophontPopulations.append((population.code(), population.percentage()))
+
+        for ownerHex in world.ownerHexes():
+            sectorAbbreviation = None
+            if ownerHex.sectorPosition() != hex.sectorPosition():
+                sector = self.sectorByPosition(ownerHex)
+                if sector:
+                    sectorAbbreviation = sector.abbreviation() if sector.abbreviation() else '????'
+                else:
+                    sectorAbbreviation = '????'
+
+            owningSystems.append((ownerHex.offsetX(), ownerHex.offsetY(), sectorAbbreviation))
+
+        for colonyHex in world.colonyHexes():
+            sectorAbbreviation = None
+            if colonyHex.sectorPosition() != hex.sectorPosition():
+                sector = self.sectorByPosition(colonyHex)
+                if sector:
+                    sectorAbbreviation = sector.abbreviation() if sector.abbreviation() else '????'
+                else:
+                    sectorAbbreviation = '????'
+
+            colonySystems.append((colonyHex.offsetX(), colonyHex.offsetY(), sectorAbbreviation))
+
+        for allegiance in world.rulingAllegiances():
+            rulingAllegiances.append(allegiance.code())
+
+        for station in world.researchStations():
+            researchStations.append(astronomer.researchStationToCode(station))
+
+        return survey.formatRemarksString(
+            tradeCodes=tradeCodes,
+            majorRaceHomeWorlds=majorRaceHomeWorlds,
+            minorRaceHomeWorlds=minorRaceHomeWorlds,
+            sophontPopulations=sophontPopulations,
+            dieBackSophonts=dieBackSophonts,
+            owningSystems=owningSystems,
+            colonySystems=colonySystems,
+            rulingAllegiances=rulingAllegiances,
+            researchStations=researchStations,
+            customRemarks=world.customRemarks())
 
     def mainByPosition(
             self,
