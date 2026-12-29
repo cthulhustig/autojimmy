@@ -437,10 +437,10 @@ class RawRoute(object):
 
         # NOTE: The metadata spec says routes can have start/end sectors in the range
         # 0-33 in X and 0-41 in Y rather than the normal 1-32 and 1-40
-        survey.validateHexX(name='startHexX', value=startHexX, allowInvalid=True)
-        survey.validateHexY(name='startHexY', value=startHexY, allowInvalid=True)
-        survey.validateHexX(name='endHexX', value=endHexX, allowInvalid=True)
-        survey.validateHexY(name='endHexY', value=endHexY, allowInvalid=True)
+        survey.validateHexX(name='startHexX', value=startHexX, allowBoundary=True)
+        survey.validateHexY(name='startHexY', value=startHexY, allowBoundary=True)
+        survey.validateHexX(name='endHexX', value=endHexX, allowBoundary=True)
+        survey.validateHexY(name='endHexY', value=endHexY, allowBoundary=True)
         common.validateInt(name='startOffsetX', value=startOffsetX, allowNone=True)
         common.validateInt(name='startOffsetY', value=startOffsetY, allowNone=True)
         common.validateInt(name='endOffsetX', value=endOffsetX, allowNone=True)
@@ -523,12 +523,12 @@ class RawBorder(object):
             ) -> None:
         super().__init__()
 
-        survey.validateHexSequence(name='hexes', value=hexes, allowInvalid=True, allowEmpty=False)
+        survey.validateHexSequence(name='hexes', value=hexes, allowBoundary=True, allowEmpty=False)
         survey.validateAllegianceCode(name='allegianceCode', value=allegianceCode, allowNone=True)
         common.validateBool(name='showLabel', value=showLabel, allowNone=True)
         common.validateBool(name='wrapLabel', value=wrapLabel, allowNone=True)
-        survey.validateHexX(name='labelHexX', value=labelHexX, allowNone=True, allowInvalid=True)
-        survey.validateHexY(name='labelHexY', value=labelHexY, allowNone=True, allowInvalid=True)
+        survey.validateHexX(name='labelHexX', value=labelHexX, allowNone=True, allowBoundary=True)
+        survey.validateHexY(name='labelHexY', value=labelHexY, allowNone=True, allowBoundary=True)
         common.validateFloat(name='labelOffsetX', value=labelOffsetX, allowNone=True)
         common.validateFloat(name='labelOffsetY', value=labelOffsetY, allowNone=True)
         common.validateStr(name='label', value=label, allowNone=True, allowEmpty=False)
@@ -597,11 +597,11 @@ class RawRegion(object):
             ) -> None:
         super().__init__()
 
-        survey.validateHexSequence(name='hexes', value=hexes, allowInvalid=True, allowEmpty=False)
+        survey.validateHexSequence(name='hexes', value=hexes, allowBoundary=True, allowEmpty=False)
         common.validateBool(name='showLabel', value=showLabel, allowNone=True)
         common.validateBool(name='wrapLabel', value=wrapLabel, allowNone=True)
-        survey.validateHexX(name='labelHexX', value=labelHexX, allowNone=True, allowInvalid=True)
-        survey.validateHexY(name='labelHexY', value=labelHexY, allowNone=True, allowInvalid=True)
+        survey.validateHexX(name='labelHexX', value=labelHexX, allowNone=True, allowBoundary=True)
+        survey.validateHexY(name='labelHexY', value=labelHexY, allowNone=True, allowBoundary=True)
         common.validateFloat(name='labelOffsetX', value=labelOffsetX, allowNone=True)
         common.validateFloat(name='labelOffsetY', value=labelOffsetY, allowNone=True)
         common.validateStr(name='label', value=label, allowNone=True, allowEmpty=False)
@@ -659,8 +659,8 @@ class RawSectorLabel(object):
         super().__init__()
 
         common.validateStr(name='text', value=text, allowEmpty=False)
-        survey.validateHexX(name='hexX', value=hexX, allowInvalid=True)
-        survey.validateHexY(name='hexY', value=hexY, allowInvalid=True)
+        survey.validateHexX(name='hexX', value=hexX, allowBoundary=True)
+        survey.validateHexY(name='hexY', value=hexY, allowBoundary=True)
         survey.validateHtmlColour(name='colour', value=colour, allowNone=True)
         survey.validateLabelSize(name='size', value=size, allowNone=True)
         common.validateBool(name='wrap', value=wrap, allowNone=True)

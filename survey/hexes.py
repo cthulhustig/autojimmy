@@ -31,7 +31,7 @@ _MaxHexY = 40
 
 def parseHexString(
         string: str,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Tuple[
             typing.Optional[int],
@@ -46,7 +46,7 @@ def parseHexString(
     maxX = _MaxHexX
     minY = _MinHexY
     maxY = _MaxHexY
-    if allowInvalid:
+    if allowBoundary:
         minX -= 1
         maxX += 1
         minY -= 1
@@ -69,14 +69,14 @@ def parseHexString(
 def formatHexString(
         x: int,
         y: int,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[str]:
     minX = _MinHexX
     maxX = _MaxHexX
     minY = _MinHexY
     maxY = _MaxHexY
-    if allowInvalid:
+    if allowBoundary:
         minX -= 1
         maxX += 1
         minY -= 1
@@ -99,12 +99,12 @@ def formatHexString(
 
 def parseHexListString(
         string: str,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[typing.List[typing.Tuple[int, int]]]:
     hexes = []
     for index, hex in enumerate(string.split(' ')):
-        x, y = parseHexString(string=hex, allowInvalid=allowInvalid, reporter=reporter)
+        x, y = parseHexString(string=hex, allowBoundary=allowBoundary, reporter=reporter)
         if x is None or y is None:
             if reporter:
                 reporter.addMessage(f'Ignoring Hex List with invalid hex "{hex}" at index {index}')
@@ -114,12 +114,12 @@ def parseHexListString(
 
 def formatHexListString(
         hexes: typing.Iterable[typing.Tuple[int, int]],
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         reporter: typing.Optional[common.Reporter] = None
         ) -> typing.Optional[str]:
     strings = []
     for index, (x, y) in enumerate(hexes):
-        hex = formatHexString(x=x, y=y, allowInvalid=allowInvalid, reporter=reporter)
+        hex = formatHexString(x=x, y=y, allowBoundary=allowBoundary, reporter=reporter)
         if hex is None:
             if reporter:
                 reporter.addMessage(f'Ignoring Hex List with invalid hex "{x}, {y}" at index {index}')
@@ -131,72 +131,72 @@ def validateHexX(
         name: str,
         value: typing.Optional[int],
         allowNone: bool = False,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         ) -> typing.Optional[int]:
     return common.validateInt(
         name=name,
         value=value,
         allowNone=allowNone,
-        min=_MinHexX if not allowInvalid else _MinHexX - 1,
-        max=_MaxHexX if not allowInvalid else _MaxHexX + 1)
+        min=_MinHexX if not allowBoundary else _MinHexX - 1,
+        max=_MaxHexX if not allowBoundary else _MaxHexX + 1)
 
 def validateHexY(
         name: str,
         value: typing.Optional[int],
         allowNone: bool = False,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         ) -> typing.Optional[int]:
     return common.validateInt(
         name=name,
         value=value,
         allowNone=allowNone,
-        min=_MinHexY if not allowInvalid else _MinHexY - 1,
-        max=_MaxHexY if not allowInvalid else _MaxHexY + 1)
+        min=_MinHexY if not allowBoundary else _MinHexY - 1,
+        max=_MaxHexY if not allowBoundary else _MaxHexY + 1)
 
 def validateHexCollection(
         name: str,
         value: typing.Optional[typing.Collection[typing.Tuple[int, int]]],
         allowNone: bool = False,
         allowEmpty: bool = True,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         ) -> typing.Optional[typing.Collection[typing.Tuple[int, int]]]:
     return common.validateCollection(
         name=name,
         value=value,
         allowNone=allowNone,
         allowEmpty=allowEmpty,
-        validationFn=lambda n, i, v: _validateHexTuple(n, i, v, allowInvalid))
+        validationFn=lambda n, i, v: _validateHexTuple(n, i, v, allowBoundary))
 
 def validateHexSequence(
         name: str,
         value: typing.Optional[typing.Sequence[typing.Tuple[int, int]]],
         allowNone: bool = False,
         allowEmpty: bool = True,
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         ) -> typing.Optional[typing.Sequence[typing.Tuple[int, int]]]:
     return common.validateSequence(
         name=name,
         value=value,
         allowNone=allowNone,
         allowEmpty=allowEmpty,
-        validationFn=lambda n, i, v: _validateHexTuple(n, i, v, allowInvalid))
+        validationFn=lambda n, i, v: _validateHexTuple(n, i, v, allowBoundary))
 
 @staticmethod
 def _validateHexTuple(
         name: str,
         index: int,
         value: typing.Tuple[int, int],
-        allowInvalid: bool = False, # Used for Border/Region Label & Path Hexes
+        allowBoundary: bool = False, # Used for Border/Region Label & Path Hexes
         ) -> None:
     if len(value) != 2:
         raise ValueError(f'{name} should contain tuples containing 2 integers')
     common.validateInt(
         name=f'{name}[{index}]\\X',
         value=value[0],
-        min=_MinHexX if not allowInvalid else _MinHexX - 1,
-        max=_MaxHexX if not allowInvalid else _MaxHexX + 1)
+        min=_MinHexX if not allowBoundary else _MinHexX - 1,
+        max=_MaxHexX if not allowBoundary else _MaxHexX + 1)
     common.validateInt(
         name=f'{name}[{index}]\\Y',
         value=value[1],
-        min=_MinHexY if not allowInvalid else _MinHexY - 1,
-        max=_MaxHexY if not allowInvalid else _MaxHexY + 1)
+        min=_MinHexY if not allowBoundary else _MinHexY - 1,
+        max=_MaxHexY if not allowBoundary else _MaxHexY + 1)

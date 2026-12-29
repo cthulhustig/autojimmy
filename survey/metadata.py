@@ -176,7 +176,7 @@ def _parseLabelHexAttribute(
     if value is None:
         return (None, None)
 
-    x, y = survey.parseHexString(string=value, allowInvalid=True, reporter=reporter)
+    x, y = survey.parseHexString(string=value, allowBoundary=True, reporter=reporter)
     if x is None or y is None:
         if reporter:
             reporter.addMessage(f'Ignoring invalid {attributeName} attribute "{value}"')
@@ -392,7 +392,7 @@ def parseXMLMetadata(
                     continue
                 path = survey.parseHexListString(
                     string=element.text,
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if not path:
                     if reporter:
@@ -432,7 +432,7 @@ def parseXMLMetadata(
                     continue
                 path = survey.parseHexListString(
                     string=element.text,
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if not path:
                     if reporter:
@@ -753,7 +753,7 @@ def parseJSONMetadata(
                     continue
                 path = survey.parseHexListString(
                     string=path,
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if not path:
                     if reporter:
@@ -794,7 +794,7 @@ def parseJSONMetadata(
                     continue
                 path = survey.parseHexListString(
                     string=path,
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if not path:
                     if reporter:
@@ -1102,7 +1102,7 @@ def formatXMLMetadata(
                     labelPosition = survey.formatHexString(
                         x=border.labelHexX(),
                         y=border.labelHexY(),
-                        allowInvalid=True,
+                        allowBoundary=True,
                         reporter=reporter)
                     if labelPosition is not None:
                         attributes['LabelPosition'] = labelPosition
@@ -1124,7 +1124,7 @@ def formatXMLMetadata(
                 borderElement = xml.etree.ElementTree.SubElement(bordersElement, 'Border', attributes)
                 borderElement.text = survey.formatHexListString(
                     hexes=border.hexes(),
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
             finally:
                 if reporter:
@@ -1149,7 +1149,7 @@ def formatXMLMetadata(
                     labelPosition = survey.formatHexString(
                         x=region.labelHexX(),
                         y=region.labelHexY(),
-                        allowInvalid=True,
+                        allowBoundary=True,
                         reporter=reporter)
                     if labelPosition is not None:
                         attributes['LabelPosition'] = labelPosition
@@ -1169,7 +1169,7 @@ def formatXMLMetadata(
                 regionElement = xml.etree.ElementTree.SubElement(regionsElement, 'Region', attributes)
                 regionElement.text = survey.formatHexListString(
                     hexes=region.hexes(),
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
             finally:
                 if reporter:
@@ -1188,7 +1188,7 @@ def formatXMLMetadata(
                 hex = survey.formatHexString(
                     x=label.hexX(),
                     y=label.hexY(),
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if hex is not None:
                     attributes['Hex'] = hex
@@ -1406,7 +1406,7 @@ def formatJSONMetadata(
 
                 path = survey.formatHexListString(
                     hexes=border.hexes(),
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if path is not None:
                     borderElement['Path'] = path
@@ -1427,7 +1427,7 @@ def formatJSONMetadata(
                     labelPosition = survey.formatHexString(
                         x=border.labelHexX(),
                         y=border.labelHexY(),
-                        allowInvalid=True,
+                        allowBoundary=True,
                         reporter=reporter)
                     if labelPosition is not None:
                         borderElement['LabelPosition'] = labelPosition
@@ -1460,7 +1460,7 @@ def formatJSONMetadata(
 
                 path = survey.formatHexListString(
                     hexes=region.hexes(),
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if path is not None:
                     regionElement['Path'] = path
@@ -1475,7 +1475,7 @@ def formatJSONMetadata(
                     labelPosition = survey.formatHexString(
                         x=region.labelHexX(),
                         y=region.labelHexY(),
-                        allowInvalid=True,
+                        allowBoundary=True,
                         reporter=reporter)
                     if labelPosition is not None:
                         regionElement['LabelPosition'] = labelPosition
@@ -1507,7 +1507,7 @@ def formatJSONMetadata(
                 hex = survey.formatHexString(
                     x=label.hexX(),
                     y=label.hexY(),
-                    allowInvalid=True,
+                    allowBoundary=True,
                     reporter=reporter)
                 if hex is not None:
                     labelElement['Hex'] = hex
