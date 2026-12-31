@@ -99,14 +99,17 @@ class UniverseEditor(object):
         self._applyCommand(command=command)
 
     def _applyCommand(self, command: azathoth.EditCommandInterface) -> None:
-        changeEvent = command.applyEvent()
+        added = command.added()
+        deleted = command.deleted()
+
+        changeEvent = azathoth.ChangeEvent(added=added, deleted=deleted)
 
         self._notifyObservers(
             observers=self._preUpdateObservers,
             changeEvent=changeEvent,
             errorMsg='Editor observer threw an exception when handling pre change notification')
 
-        command.applyChanges()
+        self._universe.applyUpdate(added=added, deleted=deleted)
         self._dbChangeTracker.applyChange(changeEvent)
 
         self._notifyObservers(
@@ -115,14 +118,18 @@ class UniverseEditor(object):
             errorMsg='Editor observer threw an exception when handling post change notification')
 
     def _revertCommand(self, command: azathoth.EditCommandInterface) -> None:
-        changeEvent = command.revertEvent()
+        # When removing the deleted entities are added and the added entities are deleted
+        added = command.deleted()
+        deleted = command.added()
+
+        changeEvent = azathoth.ChangeEvent(added=added, deleted=deleted)
 
         self._notifyObservers(
             observers=self._preUpdateObservers,
             changeEvent=changeEvent,
             errorMsg='Editor observer threw an exception when handling pre revert notification')
 
-        command.revertChanges()
+        self._universe.applyUpdate(added=added, deleted=deleted)
         self._dbChangeTracker.applyChange(changeEvent)
 
         self._notifyObservers(

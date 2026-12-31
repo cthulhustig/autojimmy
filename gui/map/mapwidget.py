@@ -676,7 +676,6 @@ class MapWidget(QtWidgets.QWidget):
         self._createNewRenderer()
 
         self._leftMouseDownPosition: typing.Optional[QtCore.QPoint] = None
-        self._focusAcquiredByMouse = False
 
         self._mapDragWorldAnchor: typing.Optional[QtCore.QPointF] = None
         self._boxZoomWorldAnchor: typing.Optional[QtCore.QPointF] = None
@@ -1224,9 +1223,6 @@ class MapWidget(QtWidgets.QWidget):
         leftRelease = event.button() == QtCore.Qt.MouseButton.LeftButton
         rightRelease = event.button() == QtCore.Qt.MouseButton.RightButton
 
-        focusAcquiredByMouse = self._focusAcquiredByMouse
-        self._focusAcquiredByMouse = False
-
         if not leftRelease and not rightRelease:
             super().mouseReleaseEvent(event)
             return
@@ -1273,7 +1269,7 @@ class MapWidget(QtWidgets.QWidget):
                     # box zoom was cancelled with Esc. In those kind of cases,
                     # the release shouldn't be counted as a click, even though
                     # no action was performed
-                    if self._leftMouseDownPosition is not None and not focusAcquiredByMouse:
+                    if self._leftMouseDownPosition is not None:
                         self._sendLeftClickEvent(hex)
                 elif rightRelease:
                     self._sendRightClickEvent(hex)
@@ -1285,18 +1281,9 @@ class MapWidget(QtWidgets.QWidget):
 
             event.accept()
 
-    def focusInEvent(self, event: QtGui.QFocusEvent) -> None:
-        super().focusInEvent(event)
-
-        # Keep track of if focus was acquired by a mouse click as we don't want
-        # to treat as a click for triggering higher level actions (e.g. changing
-        # selection) but the user can just click on the map and start dragging.
-        self._focusAcquiredByMouse = event.reason() == QtCore.Qt.FocusReason.MouseFocusReason
-
     def focusOutEvent(self, event: QtGui.QFocusEvent) -> None:
         super().focusOutEvent(event)
         self._leftMouseDownPosition = None
-        self._focusAcquiredByMouse = False
         self._mapDragWorldAnchor = None
         self._boxZoomWorldAnchor = None
         self._keyboardMovementTracker.clear()

@@ -718,8 +718,13 @@ class WorldHexTable(WorldParameterTable[astronomer.HexPosition]):
             taggingColours=config.value(option=app.ConfigOption.TaggingColours),
             parent=self)
         dialog.configureSelection(singleSelect=True, includeDeadSpace=False)
+
         if worldHex is not None:
             dialog.selectHex(worldHex, setInfoHex=True)
+            dialog.centerOnHex(worldHex)
+        elif self._sourceWorld is not None:
+            dialog.centerOnHex(self._sourceWorld.hex())
+
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return None
 
@@ -727,4 +732,10 @@ class WorldHexTable(WorldParameterTable[astronomer.HexPosition]):
         if not selection:
             return None
         worldHex = selection[0]
+
+        if self._sourceWorld is not None and worldHex == self._sourceWorld.hex():
+            message = f'{self._sourceWorld.name()!r} can\'t reference itself.'
+            gui.MessageBoxEx.information(message)
+            return None
+
         return self._universe.worldByPosition(worldHex)

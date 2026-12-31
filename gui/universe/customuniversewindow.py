@@ -346,5 +346,5 @@ class CustomUniverseWindow(gui.MainWindowEx):
             QtWidgets.QSizePolicy.Policy.Minimum,
             QtWidgets.QSizePolicy.Policy.Minimum)
         toolbar.setMovable(True)
-        toolbar.setFloatable(True)
+        toolbar.setFloatable(False)
         return toolbar

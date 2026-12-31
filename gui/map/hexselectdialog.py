@@ -117,6 +117,13 @@ class HexSelectDialog(gui.DialogEx):
         self._mapWidget.enableDeadSpaceSelection(enable=includeDeadSpace)
         self._updateLabel()
 
+    def centerOnHex(
+            self,
+            hex: astronomer.HexPosition,
+            scale: typing.Optional[float] = None
+            ) -> None:
+        self._mapWidget.centerOnHex(hex=hex, scale=scale, immediate=True)
+
     def accept(self) -> None:
         # Only8 update saved state if ok is clicked
         self._settings.beginGroup(self._configSection)

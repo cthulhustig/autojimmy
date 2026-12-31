@@ -5,6 +5,7 @@ from .editcommand import *
 from .undoredostack import *
 from .dbchangetracker import *
 from .universeeditor import *
+from .commands.helpes import *
 from .commands.createworld import *
 from .commands.deleteworld import *
 from .commands.modifyworld import *

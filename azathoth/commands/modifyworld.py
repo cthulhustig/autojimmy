@@ -3,11 +3,6 @@ import azathoth
 import common
 import typing
 
-# TODO: If the world being created has owner/colony entries, this code should
-# check that the world being referenced has the opposite entry and, if it doesn't
-# include modifying that world as part of this command. If the world being referenced
-# doesn't exist then the constructor should throw an error to indicate to the caller
-# the data is invalid.
 class ModifyWorldCommand(azathoth.EditCommandInterface):
     def __init__(
             self,
@@ -21,20 +16,32 @@ class ModifyWorldCommand(azathoth.EditCommandInterface):
 
         self._universe = universe
         self._modifiedWorld = world
-        self._originalWorld = self._universe.entityById(world.entityId())
+        self._originalWorld: astronomer.World = self._universe.entityById(world.entityId())
         if self._originalWorld is None:
             raise ValueError(f'Unknown world {world.entityId()!r}')
+        elif not isinstance(self._originalWorld, astronomer.World):
+            raise ValueError(f'Entity {world.entityId()!r} is no a world')
 
-    def applyEvent(self) -> azathoth.ChangeEvent:
-        return azathoth.ChangeEvent(added=[self._modifiedWorld], deleted=[self._originalWorld])
+        self._added = [self._modifiedWorld]
+        self._deleted = [self._originalWorld]
 
-    def applyChanges(self) -> None:
-        self._universe.removeWorld(self._originalWorld)
-        self._universe.addWorld(self._modifiedWorld)
+        self._syncWorldRelationships()
 
-    def revertEvent(self) -> azathoth.ChangeEvent:
-        return azathoth.ChangeEvent(added=[self._originalWorld], deleted=[self._modifiedWorld])
+    def added(self) -> typing.Collection[astronomer.Entity]:
+        return common.ConstCollectionRef(self._added)
 
-    def revertChanges(self) -> None:
-        self._universe.removeWorld(self._modifiedWorld)
-        self._universe.addWorld(self._originalWorld)
+    def deleted(self) -> typing.Collection[astronomer.Entity]:
+        return common.ConstCollectionRef(self._deleted)
+
+    def _syncWorldRelationships(self) -> None:
+        updatedWorlds = azathoth.syncWorldRelationships(
+            universe=self._universe,
+            oldWorld=self._originalWorld,
+            newWorld=self._modifiedWorld)
+
+        self._added.extend(updatedWorlds)
+
+        for syncedWorld in updatedWorlds:
+            oldWorld = self._universe.entityById(syncedWorld.entityId())
+            if oldWorld:
+                self._deleted.append(oldWorld)

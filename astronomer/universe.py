@@ -629,13 +629,66 @@ class Universe(object):
     def vectors(self) -> typing.Collection[astronomer.MapVector]:
         return common.ConstCollectionRef(self._vectors)
 
+    def applyUpdate(
+            self,
+            added: typing.Collection[astronomer.Entity],
+            deleted: typing.Collection[astronomer.Entity]
+            ) -> None:
+        for entity in deleted:
+            if isinstance(entity, astronomer.Allegiance):
+                self._removeAllegiance(entity)
+            elif isinstance(entity, astronomer.Sophont):
+                self._removeSophont(entity)
+            elif isinstance(entity, astronomer.Sector):
+                self._removeSector(entity)
+            elif isinstance(entity, astronomer.World):
+                self._removeWorld(entity)
+            elif isinstance(entity, astronomer.Route):
+                self._removeRoute(entity)
+            elif isinstance(entity, astronomer.Border):
+                self._removeBorder(entity)
+            elif isinstance(entity, astronomer.Region):
+                self._removeRegion(entity)
+            elif isinstance(entity, astronomer.MapLabel):
+                self._removeLabel(entity)
+            elif isinstance(entity, astronomer.MapVector):
+                self._removeVector(entity)
+
+        for entity in added:
+            if isinstance(entity, astronomer.Allegiance):
+                self._addAllegiance(entity)
+            elif isinstance(entity, astronomer.Sophont):
+                self._addSophont(entity)
+            elif isinstance(entity, astronomer.Sector):
+                self._addSector(entity)
+            elif isinstance(entity, astronomer.World):
+                self._addWorld(entity)
+            elif isinstance(entity, astronomer.Route):
+                self._addRoute(entity)
+            elif isinstance(entity, astronomer.Border):
+                self._addBorder(entity)
+            elif isinstance(entity, astronomer.Region):
+                self._addRegion(entity)
+            elif isinstance(entity, astronomer.MapLabel):
+                self._addLabel(entity)
+            elif isinstance(entity, astronomer.MapVector):
+                self._addVector(entity)
+
     def _addAllegiance(self, allegiance: astronomer.Allegiance) -> None:
         self._idToEntityMap[allegiance.entityId()] = allegiance
         self._allegiances.append(allegiance)
 
+    def _removeAllegiance(self, allegiance: astronomer.Allegiance) -> None:
+        self._idToEntityMap.pop(allegiance.entityId(), None)
+        self._allegiances.remove(allegiance)
+
     def _addSophont(self, sophont: astronomer.Sophont) -> None:
         self._idToEntityMap[sophont.entityId()] = sophont
         self._sophonts.append(sophont)
+
+    def _removeSophont(self, sophont: astronomer.Sophont) -> None:
+        self._idToEntityMap.pop(sophont.entityId(), None)
+        self._sophonts.remove(sophont)
 
     def _addSector(self, sector: astronomer.Sector) -> None:
         self._idToEntityMap[sector.entityId()] = sector
@@ -812,6 +865,14 @@ class Universe(object):
         self._idToEntityMap[label.entityId()] = label
         self._labels.append(label)
 
+    def _removeLabel(self, label: astronomer.MapLabel) -> None:
+        self._idToEntityMap.pop(label.entityId(), None)
+        self._labels.remove(label)
+
     def _addVector(self, vector: astronomer.MapVector) -> None:
         self._idToEntityMap[vector.entityId()] = vector
         self._vectors.append(vector)
+
+    def _removeVector(self, vector: astronomer.MapVector) -> None:
+        self._idToEntityMap.pop(vector.entityId())
+        self._vectors.remove(vector)
