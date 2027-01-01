@@ -63,14 +63,13 @@ class HexMapOverlay(gui.MapOverlay):
         self._polygons: typing.Optional[typing.List[QtGui.QPolygonF]] = None
         self._translations: typing.Optional[typing.List[typing.Tuple[float, float]]] = None
 
-        self._pen = self._brush = None
-        if lineColour:
-            self._pen = QtGui.QPen(
-                lineColour,
-                0) # Line width set at draw time as it's dependent on scale
-            self._lineWidth = lineWidth
-        if fillColour:
-            self._brush = QtGui.QBrush(fillColour)
+        # NOTE The pen is intentionally created with a width of 0, it fill
+        # be calculated at the point the hexes are drawn as it will change
+        # with scale
+        self._pen = QtGui.QPen(lineColour, 0) if lineColour is not None else None
+        self._lineWidth = lineWidth
+
+        self._brush = QtGui.QBrush(fillColour) if fillColour is not None else None
 
     def hexes(self) -> typing.Collection[astronomer.HexPosition]:
         return self._hexes
@@ -105,6 +104,38 @@ class HexMapOverlay(gui.MapOverlay):
 
         self._hexes.discard(hex)
         self._polygons = self._translations = None # Regenerate on demand
+
+    def lineColour(self) -> typing.Optional[QtGui.QColor]:
+        return self._pen.color() if self._pen is not None else None
+
+    def setLineColour(self, colour: typing.Optional[QtGui.QColor]) -> None:
+        if colour is not None:
+            if self._pen is not None:
+                self._pen.setColor(colour)
+            else:
+                self._pen = QtGui.QPen(
+                    colour,
+                    0) # Line width set at draw time as it's dependent on scale
+        else:
+            self._pen = None
+
+    def lineWidth(self) -> typing.Optional[int]:
+        return self._lineWidth
+
+    def setLineWidth(self, width: typing.Optional[int]) -> None:
+        self._lineWidth = width
+
+    def fillColour(self) -> typing.Optional[QtGui.QColor]:
+        return self._brush.color() if self._brush is not None else None
+
+    def setFillColour(self, colour: typing.Optional[QtGui.QColor]) -> None:
+        if colour is not None:
+            if self._brush is not None:
+                self._brush.setColor(colour)
+            else:
+                self._brush = QtGui.QBrush(colour)
+        else:
+            self._brush = None
 
     def clear(self) -> None:
         if not self._hexes:
@@ -152,7 +183,7 @@ class HexMapOverlay(gui.MapOverlay):
                 self._updatePolygons()
 
             if self._polygons:
-                if self._pen:
+                if self._pen is not None and self._lineWidth is not None:
                     self._pen.setWidthF(self._lineWidth / currentScale.linear)
                 painter.setPen(self._pen if self._pen else QtCore.Qt.PenStyle.NoPen)
                 painter.setBrush(self._brush if fillPolygons else QtCore.Qt.BrushStyle.NoBrush)
@@ -244,6 +275,18 @@ class HexPointsMapOverlay(gui.MapOverlay):
         self._hexes.clear()
         self._polygon = None
 
+    def radius(self) -> float:
+        return self._pen.width() / 2
+
+    def setRadius(self, radius: float) -> None:
+        self._pen.setWidth(radius * 2)
+
+    def colour(self) -> typing.Optional[QtGui.QColor]:
+        return self._pen.color()
+
+    def setColour(self, colour: QtGui.QColor) -> None:
+        self._pen.setColor(colour)
+
     def draw(
             self,
             painter: QtGui.QPainter,
@@ -321,6 +364,25 @@ class HexRadiusMapOverlay(gui.MapOverlay):
         self._radius = radius
         self._overlay.setHexes(
             hexes=self._center.radiusHexes(radius=self._radius, includeInterior=False))
+
+
+    def lineColour(self) -> typing.Optional[QtGui.QColor]:
+        return self._overlay.lineColour()
+
+    def setLineColour(self, colour: typing.Optional[QtGui.QColor]) -> None:
+        self._overlay.setLineColour(colour)
+
+    def lineWidth(self) -> typing.Optional[int]:
+        return self._overlay.lineWidth()
+
+    def setLineWidth(self, width: typing.Optional[int]) -> None:
+        self._overlay.setLineWidth(width)
+
+    def fillColour(self) -> typing.Optional[QtGui.QColor]:
+        return self._overlay.fillColour()
+
+    def setFillColour(self, colour: typing.Optional[QtGui.QColor]) -> None:
+        self._overlay.setFillColour(colour)
 
     def draw(
             self,

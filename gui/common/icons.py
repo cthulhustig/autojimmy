@@ -32,6 +32,7 @@ class Icon(enum.Enum):
     Home = 'home.svg'
     ArrowsMaximize = 'arrows_maximize.svg'
     ArrowsMinimize = 'arrows_minimize.svg'
+    ArrowsMove = 'arrows_move.svg'
     DatabaseNew = 'database_new.svg'
     DatabaseDelete = 'database_delete.svg'
     DatabaseRename = 'database_rename.svg'

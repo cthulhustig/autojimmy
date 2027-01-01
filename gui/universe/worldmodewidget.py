@@ -1,11 +1,12 @@
 import astronomer
 import azathoth
+import cartographer
 import collections
 import common
+import enum
 import gui
 import logging
 import survey
-import traveller
 import typing
 from PyQt5 import QtCore, QtWidgets, QtGui
 
@@ -380,7 +381,89 @@ class _ElementLineEditWidget(QtWidgets.QWidget):
         self._updateExpandButton()
         self.expandToggled.emit(self._expandButton.isChecked())
 
+class _MoveWorldOverlay(gui.MapOverlay):
+    _OverlayDepth = 1000
+    _ValidHexLineColour = QtGui.QColor(cartographer.makeAlphaColour(
+        alpha=128,
+        colour=common.HtmlColours.TravellerGreen))
+    _InvalidHexLineColour = QtGui.QColor(cartographer.makeAlphaColour(
+        alpha=128,
+        colour=common.HtmlColours.TravellerRed))
+    _LineWidth = 3
+
+    def __init__(
+            self,
+            universe: astronomer.Universe,
+            onCompleteCallback: typing.Callable[[astronomer.HexPosition], typing.Any]
+            ):
+        super().__init__(depth=_MoveWorldOverlay._OverlayDepth, enabled=True)
+
+        self._universe = universe
+        self._onCompleteCallback = onCompleteCallback
+        self._cursorHex = None
+        self._overlay = gui.HexMapOverlay(
+            depth=_MoveWorldOverlay._OverlayDepth,
+            enabled=True,
+            lineWidth=_MoveWorldOverlay._LineWidth)
+
+    def setUniverse(self, universe: astronomer.Universe) -> None:
+        if universe is self._universe:
+            return
+
+        self._universe = universe
+        self._cursorHex = None
+        self._overlay.clear()
+
+    def handleLeftClick(self, hex: astronomer.HexPosition) -> bool:
+        isValidHex = self._isValidHex(hex)
+        if isValidHex:
+            self._onCompleteCallback(hex)
+
+        return True
+
+    def cursorHexUpdate(self, hex: astronomer.HexPosition) -> bool:
+        if hex == self._cursorHex:
+            return False
+
+        isValidHex = self._isValidHex(hex)
+
+        self._overlay.setLineColour(
+            _MoveWorldOverlay._ValidHexLineColour
+            if isValidHex else
+            _MoveWorldOverlay._InvalidHexLineColour)
+        self._overlay.setFillColour(
+            _MoveWorldOverlay._ValidHexLineColour
+            if isValidHex else
+            _MoveWorldOverlay._InvalidHexLineColour)
+
+        self._cursorHex = hex
+        self._overlay.clear()
+        self._overlay.addHex(self._cursorHex)
+        return True
+
+    def reset(self) -> None:
+        self._cursorHex = None
+        self._overlay.clear()
+
+    def draw(
+            self,
+            painter: QtGui.QPainter,
+            currentScale: gui.MapScale
+            ) -> bool:
+        return self._overlay.draw(painter=painter, currentScale=currentScale)
+
+    def _isValidHex(self, hex: astronomer.HexPosition) -> bool:
+        world = self._universe.worldByPosition(hex)
+        sector = self._universe.sectorByPosition(hex)
+        # To be valid the hex must be located in a sector and a position
+        # where there is not currently a world
+        return sector is not None and world is None
+
 class WorldModeWidget(gui.ModeWidget):
+    class State(enum.Enum):
+        Edit = 0
+        Move = 1
+
     commandExecuted = QtCore.pyqtSignal()
 
     _DelayedEditMs = 1000
@@ -396,6 +479,11 @@ class WorldModeWidget(gui.ModeWidget):
         self._world: typing.Optional[astronomer.World] = None
         self._isUpdatingWorld = False
         self._syncedWorldId: typing.Optional[str] = None
+        self._state = WorldModeWidget.State.Edit
+
+        self._moveWorldOverlay = _MoveWorldOverlay(
+            universe=universe,
+            onCompleteCallback=self._completeWorldMove)
 
         layout = gui.FormLayoutEx()
         self._createNameControls(layout)
@@ -446,6 +534,9 @@ class WorldModeWidget(gui.ModeWidget):
 
         super().deactivateMode()
 
+        if self._state is WorldModeWidget.State.Move:
+            self._cancelWorldMove()
+
         self._detachMapWidget()
 
     def setUniverse(self, universe: azathoth.EditableUniverse) -> None:
@@ -453,7 +544,22 @@ class WorldModeWidget(gui.ModeWidget):
             return
 
         super().setUniverse(universe=universe)
+
+        self._moveWorldOverlay.setUniverse(universe=universe)
         self._syncControls()
+
+    def eventFilter(self, obj: QtCore.QObject, event: QtCore.QEvent) -> bool:
+        if obj is self._mapWidget:
+            if event.type() == QtCore.QEvent.Type.KeyPress:
+                assert(isinstance(event, QtGui.QKeyEvent))
+                if event.modifiers() == QtCore.Qt.KeyboardModifier.NoModifier:
+                    if event.key() == QtCore.Qt.Key.Key_Escape:
+                        if self._state is WorldModeWidget.State.Move:
+                            self._cancelWorldMove()
+                            event.accept()
+                            return True
+
+        return super().eventFilter(obj, event)
 
     def _createNameControls(self, layout: gui.FormLayoutEx) -> None:
         self._nameEdit = gui.LineEditEx()
@@ -653,15 +759,20 @@ class WorldModeWidget(gui.ModeWidget):
         return expander
 
     def _createActions(self) -> None:
-        self._AddWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.Plus), 'Add World', self)
-        self._AddWorldAction.triggered.connect(self._handleAddWorld)
-        self._AddWorldAction.setShortcut(QtGui.QKeySequence.StandardKey.Save)
-        self.addAction(self._AddWorldAction)
+        self._addWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.Plus), 'Add World', self)
+        self._addWorldAction.triggered.connect(self._handleAddWorld)
+        self._addWorldAction.setShortcut(QtGui.QKeySequence.StandardKey.Save)
+        self.addAction(self._addWorldAction)
 
-        self._DeleteWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.Cross), 'Delete World', self)
-        self._DeleteWorldAction.triggered.connect(self._handleDeleteWorld)
-        self._DeleteWorldAction.setShortcut(QtGui.QKeySequence.StandardKey.Save)
-        self.addAction(self._DeleteWorldAction)
+        self._deleteWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.Cross), 'Delete World', self)
+        self._deleteWorldAction.triggered.connect(self._handleDeleteWorld)
+        self._deleteWorldAction.setShortcut(QtGui.QKeySequence.StandardKey.Save)
+        self.addAction(self._deleteWorldAction)
+
+        self._moveWorldAction = QtWidgets.QAction(gui.loadIcon(gui.Icon.ArrowsMove), 'Move World', self)
+        self._moveWorldAction.triggered.connect(self._handleMoveWorld)
+        # TODO: Could do with a keyboard shortcut
+        self.addAction(self._moveWorldAction)
 
     def _syncControls(self) -> None:
         hasWorld = self._world is not None
@@ -759,37 +870,40 @@ class WorldModeWidget(gui.ModeWidget):
                 self._researchStationChipList.clear()
                 self._customRemarksChipList.clear()
 
+            enableControls = hasWorld and self._state is WorldModeWidget.State.Edit
             self._syncedWorldId = worldId
-            self._nameEdit.setEnabled(hasWorld)
-            self._allegianceComboBox.setEnabled(hasWorld)
-            self._zoneComboBox.setEnabled(hasWorld)
-            self._uwpEditWidget.setEnabled(hasWorld)
-            self._uwpElementsWidget.setEnabled(hasWorld)
-            self._economicsEditWidget.setEnabled(hasWorld)
-            self._economicsElementsWidget.setEnabled(hasWorld)
-            self._cultureEditWidget.setEnabled(hasWorld)
-            self._cultureElementsWidget.setEnabled(hasWorld)
-            self._pbgEditWidget.setEnabled(hasWorld)
-            self._pbgElementsWidget.setEnabled(hasWorld)
-            self._systemWorldSpinBox.setEnabled(hasWorld)
-            self._nobilitiesChipList.setEnabled(hasWorld)
-            self._basesChipList.setEnabled(hasWorld)
-            self._tradeCodesChipList.setEnabled(hasWorld)
-            self._stellarTable.setEnabled(hasWorld)
-            self._sophontPopulationTable.setEnabled(hasWorld)
-            self._rulingAllegianceTable.setEnabled(hasWorld)
-            self._owningWorldTable.setEnabled(hasWorld)
-            self._colonyWorldTable.setEnabled(hasWorld)
-            self._researchStationChipList.setEnabled(hasWorld)
-            self._customRemarksChipList.setEnabled(hasWorld)
+            self._nameEdit.setEnabled(enableControls)
+            self._allegianceComboBox.setEnabled(enableControls)
+            self._zoneComboBox.setEnabled(enableControls)
+            self._uwpEditWidget.setEnabled(enableControls)
+            self._uwpElementsWidget.setEnabled(enableControls)
+            self._economicsEditWidget.setEnabled(enableControls)
+            self._economicsElementsWidget.setEnabled(enableControls)
+            self._cultureEditWidget.setEnabled(enableControls)
+            self._cultureElementsWidget.setEnabled(enableControls)
+            self._pbgEditWidget.setEnabled(enableControls)
+            self._pbgElementsWidget.setEnabled(enableControls)
+            self._systemWorldSpinBox.setEnabled(enableControls)
+            self._nobilitiesChipList.setEnabled(enableControls)
+            self._basesChipList.setEnabled(enableControls)
+            self._tradeCodesChipList.setEnabled(enableControls)
+            self._stellarTable.setEnabled(enableControls)
+            self._sophontPopulationTable.setEnabled(enableControls)
+            self._rulingAllegianceTable.setEnabled(enableControls)
+            self._owningWorldTable.setEnabled(enableControls)
+            self._colonyWorldTable.setEnabled(enableControls)
+            self._researchStationChipList.setEnabled(enableControls)
+            self._customRemarksChipList.setEnabled(enableControls)
         finally:
             self._isUpdatingWorld = False
 
     def _syncActions(self) -> None:
+        isEditMode = self._state is WorldModeWidget.State.Edit
         hasSelectedHex = self._mapHexSelection() is not None
         hasSelectedWorld = self._world is not None
-        self._AddWorldAction.setEnabled(hasSelectedHex and not hasSelectedWorld)
-        self._DeleteWorldAction.setEnabled(hasSelectedWorld)
+        self._addWorldAction.setEnabled(isEditMode and (hasSelectedHex and not hasSelectedWorld))
+        self._deleteWorldAction.setEnabled(isEditMode and hasSelectedWorld)
+        self._moveWorldAction.setEnabled(isEditMode and hasSelectedWorld)
 
     # TODO: This is hacky
     def _flushDelayedSignals(self) -> None:
@@ -871,13 +985,14 @@ class WorldModeWidget(gui.ModeWidget):
         self._syncActions()
 
     def _handleMapSelectionChanged(self) -> None:
-        selectedWorld = self._mapWorldSelection()
-        if selectedWorld is self._world:
-            return
+        if self._state is WorldModeWidget.State.Edit:
+            selectedWorld = self._mapWorldSelection()
+            if selectedWorld is self._world:
+                return
 
-        self._world = selectedWorld
-        self._syncControls()
-        self._syncActions()
+            self._world = selectedWorld
+            self._syncControls()
+            self._syncActions()
 
     def _handleAddWorld(self) -> None:
         selectedHex = self._mapHexSelection()
@@ -924,6 +1039,12 @@ class WorldModeWidget(gui.ModeWidget):
                 exception=ex)
             return
 
+    def _handleMoveWorld(self) -> None:
+        if self._world is None:
+            return
+
+        self._startWorldMove()
+
     def _handleModifyWorld(self) -> None:
         if self._isUpdatingWorld:
             # Don't generate the modify command if this function was called
@@ -965,6 +1086,9 @@ class WorldModeWidget(gui.ModeWidget):
                 command=azathoth.ModifyWorldCommand(
                     universe=self._universe,
                     world=modifiedWorld))
+
+            self._world = modifiedWorld
+
             self.commandExecuted.emit()
         except Exception as ex:
             message = f'An error occurred when modifying world {self._world.entityId()!r}'
@@ -989,7 +1113,96 @@ class WorldModeWidget(gui.ModeWidget):
         self._mapWidget.setSelectionMode(gui.MapWidgetEx.SelectionMode.SingleSelection)
         self._mapWidget.setSelectionCategory(gui.MapWidgetEx.SelectionCategory.HexSelection)
         self._mapWidget.enableDeadSpaceSelection(True)
+        self._mapWidget.installEventFilter(self)
         self._mapWidget.selectionChanged.connect(self._handleMapSelectionChanged)
 
     def _detachMapWidget(self) -> None:
+        self._mapWidget.removeEventFilter(self)
         self._mapWidget.selectionChanged.disconnect(self._handleMapSelectionChanged)
+
+    def _startWorldMove(self) -> None:
+        if self._state is WorldModeWidget.State.Move:
+            return
+
+        self._state = WorldModeWidget.State.Move
+        self._moveWorldOverlay.reset()
+        self._mapWidget.addOverlay(self._moveWorldOverlay)
+
+        self._syncControls()
+        self._syncActions()
+
+    def _completeWorldMove(self, newHex: astronomer.HexPosition) -> None:
+        if self._state is not WorldModeWidget.State.Move:
+            return
+
+        try:
+            if self._world is None:
+                return
+
+            if newHex == self._world.hex():
+                return
+
+            if self._universe.worldByPosition(newHex):
+                # TODO: Display an error telling the user there is already a world at this
+                # location. Could prompt asking if they wanted to replace it.
+                return
+
+            if not self._universe.sectorByPosition(newHex):
+                # TODO: Display an error telling the user there is no sector at this
+                # location. Could prompt asking if they want to create one.
+                return
+
+            try:
+                modifiedWorld = astronomer.World(
+                    hex=newHex,
+                    entityId=self._world.entityId(),
+                    orbit=self._world.orbit(),
+                    name=self._world.name(),
+                    allegiance=self._world.allegiance(),
+                    zone=self._world.zone(),
+                    uwp=self._world.uwp(),
+                    economics=self._world.economics(),
+                    culture=self._world.culture(),
+                    pbg=self._world.pbg(),
+                    systemWorlds=self._world.numberOfSystemWorlds(),
+                    nobilities=self._world.nobilities(),
+                    bases=self._world.bases(),
+                    stellar=self._world.stellar(),
+                    tradeCodes=self._world.tradeCodes(),
+                    sophontPopulations=self._world.sophontPopulations(),
+                    rulingAllegiances=self._world.rulingAllegiances(),
+                    ownerHexes=self._world.ownerHexes(),
+                    colonyHexes=self._world.colonyHexes(),
+                    researchStations=self._world.researchStations(),
+                    customRemarks=self._world.customRemarks())
+
+                azathoth.UniverseEditor.instance().executeCommand(
+                    command=azathoth.ModifyWorldCommand(
+                        universe=self._universe,
+                        world=modifiedWorld))
+
+                self._world = modifiedWorld
+                self._mapWidget.selectHex(hex=newHex)
+
+                self.commandExecuted.emit()
+            except Exception as ex:
+                message = f'An error occurred when moving world {self._world.entityId()!r}'
+                logging.critical(message, exc_info=ex)
+                gui.MessageBoxEx.critical(
+                    parent=self,
+                    text=message,
+                    exception=ex)
+
+                return
+        finally:
+            self._cancelWorldMove()
+
+    def _cancelWorldMove(self) -> None:
+        if self._state is not WorldModeWidget.State.Move:
+            return
+
+        self._mapWidget.removeOverlay(self._moveWorldOverlay)
+
+        self._state = WorldModeWidget.State.Edit
+        self._syncControls()
+        self._syncActions()

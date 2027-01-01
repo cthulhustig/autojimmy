@@ -27,6 +27,15 @@ class MapOverlay(object):
     def setEnabled(self, enabled: bool) -> None:
         self._enabled = enabled
 
+    def handleLeftClick(self, hex: astronomer.HexPosition) -> bool:
+        return False
+
+    def handleRightClick(self, hex: astronomer.HexPosition) -> bool:
+        return False
+
+    def cursorHexUpdate(self, hex: astronomer.HexPosition) -> bool:
+        return False
+
     # The draw function will be called with the painters coordinate space
     # set to the isotropic space used for overlays. This is basically the
     # same coordinate space that I use for rendering the dots used for
@@ -44,7 +53,7 @@ class MapOverlay(object):
             painter: QtGui.QPainter,
             currentScale: gui.MapScale
             ) -> bool: # True if anything was draw
-        raise RuntimeError(f'{type(self)} is derived from _MapOverlay so must implement draw')
+        raise NotImplementedError(f'{type(self)} is derived from MapOverlay so must implement draw')
 
 class _EmpressWaveOverlay(MapOverlay):
     # The origin is taken from Traveller Map where it's 0, 10000 in its map space
@@ -71,7 +80,7 @@ class _EmpressWaveOverlay(MapOverlay):
             self,
             painter: QtGui.QPainter,
             currentScale: gui.MapScale
-            ) -> None:
+            ) -> bool:
         if not self.isEnabled():
             return False
 
@@ -121,7 +130,7 @@ class _QrekrshaZoneOverlay(MapOverlay):
             self,
             painter: QtGui.QPainter,
             currentScale: gui.MapScale
-            ) -> None:
+            ) -> bool:
         if not self.isEnabled():
             return False
 
@@ -166,7 +175,7 @@ class _AntaresSupernovaOverlay(MapOverlay):
             self,
             painter: QtGui.QPainter,
             currentScale: gui.MapScale
-            ) -> None:
+            ) -> bool:
         if not self.isEnabled():
             return False
 
@@ -236,7 +245,7 @@ class _MainsOverlay(MapOverlay):
             self,
             painter: QtGui.QPainter,
             currentScale: gui.MapScale
-            ) -> None:
+            ) -> bool:
         if not self.isEnabled() or not self._points or not self._pen:
             return False
 
@@ -1202,20 +1211,32 @@ class MapWidget(QtWidgets.QWidget):
         #super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event: QtGui.QMouseEvent) -> None:
-        if not self._locked:
-            if self._boxZoomWorldAnchor is not None:
-                self.update() # Trigger a redraw
-            elif self._mapDragWorldAnchor is not None:
-                worldCurrentPos = self._pixelSpaceToWorldSpace(event.pos())
-                worldDeltaX = worldCurrentPos.x() - self._mapDragWorldAnchor.x()
-                worldDeltaY = worldCurrentPos.y() - self._mapDragWorldAnchor.y()
+        try:
+            if not self._locked:
+                if self._boxZoomWorldAnchor is not None:
+                    self.update() # Trigger a redraw
+                    return
+                elif self._mapDragWorldAnchor is not None:
+                    worldCurrentPos = self._pixelSpaceToWorldSpace(event.pos())
+                    worldDeltaX = worldCurrentPos.x() - self._mapDragWorldAnchor.x()
+                    worldDeltaY = worldCurrentPos.y() - self._mapDragWorldAnchor.y()
 
-                newViewCenter = QtCore.QPointF(
-                    self._viewCenter.x() - worldDeltaX,
-                    self._viewCenter.y() - worldDeltaY)
-                self._updateView(center=newViewCenter)
+                    newViewCenter = QtCore.QPointF(
+                        self._viewCenter.x() - worldDeltaX,
+                        self._viewCenter.y() - worldDeltaY)
+                    self._updateView(center=newViewCenter)
+                    return
 
-        event.accept()
+                hex = self._pixelSpaceToHex(event.pos())
+                handledByOverlay = False
+                for overlay in reversed(self._overlaysInDrawOrder()):
+                    if overlay.isEnabled() and overlay.cursorHexUpdate(hex):
+                        handledByOverlay = True
+
+                if handledByOverlay:
+                    self.update()
+        finally:
+            event.accept()
 
         #super().mouseMoveEvent(event)
 
@@ -1270,9 +1291,25 @@ class MapWidget(QtWidgets.QWidget):
                     # the release shouldn't be counted as a click, even though
                     # no action was performed
                     if self._leftMouseDownPosition is not None:
-                        self._sendLeftClickEvent(hex)
+                        handledByOverlay = False
+                        for overlay in reversed(self._overlaysInDrawOrder()):
+                            if overlay.isEnabled() and overlay.handleLeftClick(hex):
+                                handledByOverlay = True
+
+                        if handledByOverlay:
+                            self.update()
+                        else:
+                            self._sendLeftClickEvent(hex)
                 elif rightRelease:
-                    self._sendRightClickEvent(hex)
+                    handledByOverlay = False
+                    for overlay in reversed(self._overlaysInDrawOrder()):
+                        if overlay.isEnabled() and overlay.handleRightClick(hex):
+                            handledByOverlay = True
+
+                    if handledByOverlay:
+                        self.update()
+                    else:
+                        self._sendRightClickEvent(hex)
         finally:
             if leftRelease:
                 self._leftMouseDownPosition = None
@@ -1526,8 +1563,7 @@ class MapWidget(QtWidgets.QWidget):
                 self.height(),
                 QtGui.QImage.Format.Format_ARGB32_Premultiplied)
 
-        overlays = sorted(self._overlays, key=lambda o: o.depth())
-        for overlay in overlays:
+        for overlay in self._overlaysInDrawOrder():
             if not overlay.isEnabled():
                 continue
 
@@ -2465,6 +2501,9 @@ class MapWidget(QtWidgets.QWidget):
 
         self._forceAtomicRedraw = True
         self.update()
+
+    def _overlaysInDrawOrder(self) -> typing.List[MapOverlay]:
+        return sorted(self._overlays, key=lambda o: o.depth())
 
     @staticmethod
     def _createPlaceholderTile() -> QtGui.QImage:
